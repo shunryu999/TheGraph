@@ -33,6 +33,7 @@ Projects run from the lowest-hanging fruit down to the heavy lifts. Each one nam
 | 21 | The full phylograph: Tree of Life twigzillated across 540 My | Heavy | XL | 11, 17 |
 | 22 | Ancient-DNA human worldlines and the autophylograph | Heavy | XL | 21 |
 | 23 | Memoir / talk series: "like transcribing his future" | Heavy | XL | intake complete |
+| 24 | Ontograph: involution as a stepwise teaching animation (added 28 Dec 2026) | Mid | M | 5 |
 
 ---
 
@@ -93,6 +94,8 @@ Take one, geolocate what you can, and render it as a bloom on the stratasphere. 
 - the extended phenotype drawn as continuous descent.
 
 Prototype it with the tool lineage from stone to computers and the energy-methods vector. **Output:** a design document section and a mock-up.
+
+**24. Ontograph: involution, step by step.** *Thread: Ontograph notebook pp. 1–3, 7 and 9; the brief of December 2026.* From the Big Bang on, one line folds like a twisted rubber band into energy, matter, life and mind, each level born at a crossing, and the view goes into each loop as it forms; a scale chart of the universe's history fills in beside it. A meditator sits in the figure. Mind goes on folding: universes within universes, the six realms, a tour of hell, suffering that spreads out from Mind level by level, and a tour of heaven in granite, gold and gem. Zazen unwinds the line to the horizon and to one brush circle; it returns as a standing double helix that fits the sitter, and comes to rest in the golden ratio. **Output:** a stepwise web animation for teaching, in `prototypes/ontograph/`. **Later:** views from the top (upward) and from below (downward).
 
 ## Tier 3: Heavy lifts
 

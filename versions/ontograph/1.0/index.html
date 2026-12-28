@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ontograph</title>
+<meta name="claude:search" content="Ontograph: a stepwise teaching animation in sixteen steps. One line of water comes in from off the page and folds into four nested loops, energy, matter, life and mind; it winds into the six realms and a knot, is unwound in zazen, then tips forward to show the loops were never overlapping, only farther away. Next and Back buttons, play, and a viewpoint slider.">
+<meta name="description" content="Involution, the pair of evolution: one line folded into energy, matter, life and mind, then tipped forward to show that the loops never overlapped. A stepwise teaching animation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Shippori+Mincho&display=swap">
+<style>
+/* Tokens from docs/conventions.md. Night is the default here because water needs a dark ground. */
+:root{
+  --ground:#14130F; --rule:#2E2B24; --ink:#ECE6D8; --ink-2:#C9C2B2; --grey:#8F887A; --accent:#E0634C;
+  --serif:"EB Garamond","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  color-scheme:dark;
+}
+:root[data-ground="paper"]{
+  --ground:#FAF7F0; --rule:#E2DBCB; --ink:#141414; --ink-2:#3C3A35; --grey:#77736A; --accent:#B03A2E;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font:17px/1.45 var(--serif);overflow:hidden;
+  display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;transition:background .6s}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+[hidden]{display:none!important}
+:lang(ja){font-family:var(--mincho)}
+
+#stage{position:relative;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+#stage.can-tip{cursor:grab;touch-action:none}
+#stage.can-tip:active{cursor:grabbing}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 calc(var(--sh) - 14px),transparent calc(var(--sh) + 8px));mask-image:linear-gradient(#000 calc(var(--sh) - 14px),transparent calc(var(--sh) + 8px))}
+body.bare canvas{-webkit-mask-image:none;mask-image:none}
+.bar{position:absolute;z-index:3;inset:0 0 auto 0;display:flex;justify-content:space-between;gap:16px;
+  padding:calc(10px + env(safe-area-inset-top)) 18px 0;font-size:15px;color:var(--grey)}
+.bar a{color:inherit;text-decoration:none;padding:8px 0}
+.bar a:hover,.bar button:hover{color:var(--ink)}
+.bar div{display:flex;gap:18px}
+.bar button{padding:8px 0}
+.bar button,.bar a{background:var(--ground);box-shadow:0 0 0 5px var(--ground)}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;transition:opacity .7s;will-change:transform;
+  font-variant-caps:all-small-caps;letter-spacing:.12em;font-size:var(--name,18px);line-height:1;color:var(--ink-2)}
+#labels span.on{opacity:1}
+#labels span.mine{color:var(--accent)}
+#labels span.kan{font-family:var(--mincho);letter-spacing:.02em;font-size:var(--kan,16px);color:var(--ink)}
+#labels span.kokoro{font-family:var(--mincho);letter-spacing:0;font-size:var(--kokoro,40px);color:var(--ink)}
+#labels svg{position:absolute;left:0;top:0;width:26px;height:44px;opacity:0;transition:opacity .9s;overflow:visible}
+#labels svg.on{opacity:1}
+
+#text{position:relative;z-index:2;height:222px;width:100%;max-width:1040px;margin:0 auto;
+  padding:0 24px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px}
+#cap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 36px;align-content:start;transition:opacity .35s}
+#cap.off{opacity:0}
+h1{font-weight:500;font-size:38px;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1 [lang]{display:block;font-size:.62em;letter-spacing:.06em;font-weight:400;margin-top:10px;color:var(--ink-2)}
+#cap .body{font-size:19px;line-height:1.42;color:var(--ink-2);text-wrap:pretty}
+#cap p{margin:0 0 8px}
+#cap .g{color:var(--grey);font-size:16px}
+#cap .g [lang]{color:var(--ink-2);font-size:.95em}
+#start{border:1px solid var(--ink-2);padding:10px 22px;border-radius:2px;font-size:18px;color:var(--ink);margin-top:4px}
+#start:hover{border-color:var(--accent)}
+
+#view{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--grey);grid-column:2}
+#cap .body{grid-column:2;grid-row:1}
+#view input{flex:1;max-width:320px;height:32px;accent-color:var(--ink-2)}
+#ctl{display:flex;align-items:center;gap:20px;border-top:1px solid var(--rule)}
+#ctl>button{min-height:44px;min-width:44px;font-size:18px;color:var(--ink-2)}
+#ctl>button:hover{color:var(--ink)}
+#ctl>button:disabled{opacity:.3;cursor:default}
+#ticks{flex:1;display:flex;justify-content:center;gap:18px}
+#ticks span{display:flex}
+#ticks button{width:18px;height:44px;display:grid;place-items:center}
+#ticks i{display:block;width:12px;height:12px;border:1.4px solid var(--grey);border-radius:50%;transform:scale(.62);transition:transform .4s,background .4s,border-color .4s}
+#ticks button.done i{background:var(--grey)}
+#ticks button[aria-current] i{transform:scale(1);background:var(--ink);border-color:var(--ink)}
+body.bare #text{height:0;padding:0;overflow:hidden}
+body.bare .bar{opacity:0}
+
+@media (max-width:760px){
+  #text{height:318px;padding-inline:20px}
+  #cap{grid-template-columns:minmax(0,1fr);gap:8px}
+  h1{font-size:29px}
+  #view,#cap .body{grid-column:1;grid-row:auto}
+  h1 [lang]{display:inline;margin-left:.45em;font-size:.72em}
+  #cap .body{font-size:17px;line-height:1.38}
+  #cap p{margin-bottom:6px}
+  #cap .g{font-size:15px}
+  #ctl{gap:8px}
+  #ticks{gap:7px}
+  #ticks button{width:13px}
+  #ticks i{width:9px;height:9px}
+  .desk{display:none}
+}
+@media (min-width:1500px) and (min-height:850px){
+  #text{height:290px;max-width:1340px}
+  h1{font-size:52px}
+  #cap .body{font-size:25px}
+  #cap .g{font-size:21px}
+  #view,.bar{font-size:18px}
+  #ctl>button{font-size:21px}
+  #cap{gap:12px 48px}
+}
+@media (max-height:560px) and (min-width:600px){
+  #text{height:158px}
+  #cap{grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:4px 28px}
+  h1{font-size:25px}
+  #cap .body{font-size:15px;line-height:1.35;grid-column:2;grid-row:1/3}
+  #cap p{margin-bottom:4px}
+  #cap .g{font-size:14px}
+  #view{grid-column:1;grid-row:2;font-size:14px;gap:8px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="stage">
+  <canvas id="gl" role="img" aria-label="One line of water folding into loops"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+  <div class="bar">
+    <a href="../" id="home">The Graph</a>
+    <div>
+      <button type="button" id="bBare" class="desk" title="Hide the text (H)">Hide text</button>
+      <button type="button" id="bFull" class="desk" title="Fullscreen (F)">Fullscreen</button>
+      <button type="button" id="bGround" title="Paper or night (N)">Paper</button>
+    </div>
+  </div>
+</main>
+
+<section id="text">
+  <div id="cap" aria-live="polite"></div>
+  <nav id="ctl" aria-label="Steps">
+    <button type="button" id="bBack">Back</button>
+    <div id="ticks"></div>
+    <button type="button" id="bPlay">Play</button>
+    <button type="button" id="bNext">Next</button>
+  </nav>
+</section>
+
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const TAU = Math.PI * 2;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ------------------------------------------------------------------ words
+   Sixteen steps in four movements. The wording is Shunryu's brief, trimmed to fit a screen. */
+const ja = (t, r) => `<span lang="ja">${t}</span>${r ? ` <i>${r}</i>` : ''}`;
+const STEPS = [
+  { id: 'off', title: 'Ontograph',
+    body: `<p>Evolution has its figure in the Phylograph. This is its pair, involution: one line, folding step by step into energy, matter, life and mind.</p><button type="button" id="start">Turn on the water</button>` },
+
+  { id: 'energy', title: 'Energy',
+    body: `<p>Energy, from nothing. A line comes in from off the page, traces one loop, crosses itself, and goes off the page again.</p>` },
+  { id: 'matter', title: 'Matter',
+    body: `<p>The line of the first loop folds into another loop. Energy becomes matter.</p>` },
+  { id: 'life', title: 'Life',
+    body: `<p>The line of the second loop folds into another. Matter becomes life.</p>` },
+  { id: 'mind', title: 'Mind',
+    body: `<p>The line of the third loop folds into another. Life becomes mind.</p>` },
+
+  { id: 'here', title: 'You are here',
+    body: `<p>The Ontograph itself, and indeed the entire perceived universe, exists at this level of Mind. So the whole process of involution starts again.</p><p>We are in the level of mind, looking at another mind’s depiction of these levels.</p>` },
+  { id: 'six-realms', title: 'Heaven and hell', jp: '六道輪廻',
+    body: `<p>Involution continues past the level of Mind: we can create universes. But it can become distorted, creating heaven and hell.</p><p class="g">${ja('天')} heaven, ${ja('人')} human, ${ja('修羅')} fighting spirits, ${ja('畜生')} animals, ${ja('餓鬼')} hungry ghosts, ${ja('地獄')} hell. At the center, ${ja('心')}, mind.</p>` },
+  { id: 'suffering', title: 'Suffering',
+    body: `<p>Suffering is getting constricted in further and further involutions of the Mind level.</p><p>It can get so wound up that it snaps the thread entirely.</p>` },
+  { id: 'bound', title: 'Finding ourselves',
+    body: `<p>If we’re lucky, we find ourselves here: bound up in our own thread, and not really knowing what to do.</p><p>If we’re unlucky, we never find ourselves.</p><p>What to do, if you find yourself in this situation?</p>` },
+
+  { id: 'not-meditation', title: 'Zazen is not meditation',
+    body: `<p>Meditation is mostly taking some object as a basis to form a new universe, by involving oneself with it. An image, God, whatever: it’s all more involved action.</p>` },
+  { id: 'zazen', title: 'Zazen', jp: '坐禅',
+    body: `<p>Zazen is the opposite: nonmovement, in the other direction entirely. An unwinding of all the involvement.</p><p class="g">${ja('放下着', 'hōgejaku')}, let it go. ${ja('心身脱落', 'shinjin datsuraku')}, body and mind drop away. ${ja('解脱', 'gedatsu')}, liberation.</p>` },
+  { id: 'the-whole', title: 'The limitless whole',
+    body: `<p>It’s not death or destruction or dissolution. Or rather it is that, and a total reunification and reconciliation with the limitless whole.</p><p>How can that be?</p>` },
+
+  { id: 'ambassadors', title: 'The Ambassadors', view: ['From the front', 'From the side'],
+    body: `<p>A shift of perspective offers a clue. From the front, the shape at the men’s feet is unrecognizable. Move to the obscure angle and a skull clicks into view, and the rest of the painting is hard to see.</p><p class="g">Diagram after Hans Holbein the Younger, <i>The Ambassadors</i>, 1533.</p>` },
+  { id: 'from-the-front', title: 'From the front',
+    body: `<p>Seen from here, we are little minds, trapped inside weak bodies, trapped inside a dangerous universe.</p><p>There is another perspective, adopted by moving oneself to the right position. The way to get there is ${ja('修行', 'shugyō')}, practice.</p>` },
+  { id: 'tipped', title: 'The same line, tipped', view: ['From the front', 'From above'],
+    body: `<p>One line comes in from the side, curls into the depth four times, and goes back off the page. It does not overlap. The smaller loops were only farther away. What looked like rigid divisions between energy, matter, life and mind were a consequence of perspective.</p>` },
+  { id: 'polishing', title: 'Polishing the mirror', view: ['From the front', 'From above'],
+    body: `<p>Zen is about realizing this shift in perspective.</p><p>Buddhism is about cleaning up the loops of one’s own Ontograph, like polishing a mirror.</p>` },
+  { id: 'just-sitting', title: 'Just the Ontograph', jp: '只管打坐', view: ['From the front', 'From above'],
+    body: `<p>The entirety itself, folded in comfortably upon itself, in patterns most beautiful.</p>` },
+];
+const MOVEMENTS = [[1, 4, 'Involution'], [5, 8, 'Mind'], [9, 11, 'Zazen'], [12, 16, 'Perspective']];
+
+/* --------------------------------------------------------------- geometry
+   One line in three dimensions. x is across the page, y up, z into it. The eye that sees the
+   flat Ontograph sits on the z axis at distance D from the page, looking through the pinch, so
+   the pinch is the vanishing point and depth along it cannot be seen. Lengths are in loop
+   half-widths. Every loop is the same size in 3D; only distance makes the inner ones small. */
+const PITCH = 1.1;
+const D = PITCH / .6;     // eye to page; this ratio alone sets how fast the loops shrink from the front
+// PITCH:         // depth of one fold
+const NEAR = .12;
+const INSIDE = 3 * PITCH; // how far the eye moves in to stand inside Life, facing Mind
+const nI = 160, nL = 190, nX = 4 * 230, nO = 170;
+const iL = k => nI + (k - 1) * nL;               // first sample of loop k (1..4)
+const iX = nI + 4 * nL, iO = iX + nX, N = iO + nO;
+
+// The unit loop: leaves the pinch up and to the left at 45 degrees, turns 270 degrees with
+// curvature that swells and fades smoothly, and comes back through the pinch down to the left.
+const UNIT = (() => {
+  const M = 2400;
+  const run = r => {                                               // r: how long the approach to the round part is
+    const ramp = t => smooth(.35 * r, r, t) * smooth(.35 * r, r, 1 - t);
+    let total = 0; for (let i = 0; i < M; i++) total += ramp((i + .5) / M);
+    let a = Math.PI * .75, x = 0, y = 0; const X = [0], Y = [0];
+    for (let i = 0; i < M; i++) {
+      const da = ramp((i + .5) / M) / total * Math.PI * 1.5;
+      a -= da / 2; x += Math.cos(a); y += Math.sin(a); a -= da / 2; X.push(x); Y.push(y);
+    }
+    return { X, Y, gap: x };
+  };
+  let lo = .05, hi = .5, slo = Math.sign(run(lo).gap);
+  for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (Math.sign(run(m).gap) === slo) lo = m; else hi = m; }
+  const c = run((lo + hi) / 2), w = Math.max(...c.X);
+  return t => { const f = clamp(t) * M, i = Math.min(M - 1, f | 0), u = f - i; return [mix(c.X[i], c.X[i + 1], u) / w, mix(c.Y[i], c.Y[i + 1], u) / w]; };
+})();
+const HEIGHT = UNIT(.5)[1];
+// depth after `t` folds out of n: even, but easing out of the page at the start and at the end
+const depth = (t, n) => { const a = .4, f = t < a ? t * t / (2 * a) : t > n - a ? n - a - (n - t) ** 2 / (2 * a) : t - a / 2; return f * n / (n - a) * PITCH; };
+const [tL, tR] = (() => { let a = 0, b = 0; for (let t = 0; t <= 1; t += .002) { if (UNIT(t)[0] < UNIT(a)[0]) a = t; if (UNIT(t)[0] > UNIT(b)[0]) b = t; } return [a, b]; })();
+// how big loop k looks from the front, if all the loops are equally wide in depth
+const size = k => 1 / (1 + (k > 4 ? (k - .5) * PITCH : (depth(k - 1 + tL, 4) + depth(k - 1 + tR, 4)) / 2) / D);
+
+const STRAND = .34;                                 // how far below the pinch the strands level off
+const reach = v => 14 * (Math.exp(4.2 * v) - 1) / (Math.exp(4.2) - 1);
+const MINDC = [0, 1.02];                            // middle of the Mind loop, seen from inside
+const dir = a => [-Math.sin(a), -Math.cos(a)];      // clockwise from the bottom
+
+function build(kind) {
+  const X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N), C = new Float32Array(N);
+  const put = (i, x, y, z, c = 0) => { X[i] = x; Y[i] = y; Z[i] = z; C[i] = c; };
+  const page = (i, x, y, z, c) => { const k = (D + z) / D; put(i, x * k, y * k, z, c); };               // as seen from the front
+  const inside = (i, x, y, z, c) => { const k = (D + z - INSIDE) / D; put(i, x * k, y * k, z, c); };    // as seen from inside
+  const strand = x => -STRAND * Math.tanh(x / STRAND);
+
+  if (kind === 'level' || kind === 'frame') {
+    const y0 = kind === 'level' ? 1.0 : 0;
+    for (let i = 0; i < nI; i++) put(i, reach(1 - i / nI), y0, 0);
+    for (let i = nI; i < iO; i++) put(i, 0, y0, 0);
+    for (let i = iO; i < N; i++) put(i, -reach((i - iO) / (nO - 1)), y0, 0);
+    if (kind === 'frame') for (let j = 0; j < nL; j++) {          // the first loop, squared: a picture frame
+      const s = j / (nL - 1) * 8, e = Math.min(nL - 1, j);
+      const p = s < 1 ? [-s, 0] : s < 3 ? [-1, s - 1] : s < 5 ? [s - 4, 2] : s < 7 ? [1, 7 - s] : [8 - s, 0];
+      put(iL(1) + e, p[0], p[1], 0);
+    }
+    return { x: X, y: Y, z: Z, c: C };
+  }
+
+  const open = kind[0] === 'n' ? +kind[1] : 4;
+  for (let i = 0; i < nI; i++) { const x = reach(1 - i / nI); page(i, x, strand(x), 0); }
+
+  // a run of ordinary loops, first..last, each filling `count` samples from i0
+  const loops = (i0, count, first, last, end, c) => {
+    for (let k = first; k <= last; k++) for (let j = 0; j < count; j++) {   // samples crowd toward the pinch, where the line turns sharpest
+      const u = j / count, t = u - .85 * Math.sin(TAU * u) / TAU, [ux, uy] = UNIT(t), z = depth(k - 1 + t, end);
+      let s = size(k);
+      if (t > .85 && k < end) s = mix(s, Math.sqrt(s * size(k + 1)), smooth(.85, 1, t));
+      if (t < .15 && k > 1) s = mix(Math.sqrt(s * size(k - 1)), s, smooth(0, .15, t));
+      // between one loop and the next the line turns at the pinch; round it a little
+      const turn = (t < .5 ? k > 1 : k < end) ? .055 * s : 0;
+      page(i0 + (k - first) * count + j, ux * s, Math.hypot(uy * s, turn), z, c);
+    }
+  };
+  const own = kind === 'here' ? 8 : open;                          // loops in all
+  loops(iL(1), nL, 1, open, own, 0);
+  for (let i = iL(open + 1); i < iO; i++) put(i, 0, 0, open * PITCH);
+
+  const leave = (z, c0) => {                                       // the line goes back off the page, returning to its surface
+    for (let i = iO; i < N; i++) {
+      const v = (i - iO) / (nO - 1), x = reach(v), zz = z * (1 - .8 * smooth(1.5, 16, x)), k = (D + zz) / D;
+      put(i, -x, strand(x / k) * k, zz, c0 * (1 - smooth(0, .25, v)));
+    }
+  };
+  if (kind[0] === 'n') { leave(open * PITCH, 0); return { x: X, y: Y, z: Z, c: C }; }
+  if (kind === 'here') {
+    loops(iX, nX / 4, 5, 8, 8, 1);
+    for (let i = iO; i < N; i++) { const v = (i - iO) / (nO - 1), x = reach(v); inside(i, -x, strand(x), 8 * PITCH, 1 - smooth(0, .25, v)); }
+    return { x: X, y: Y, z: Z, c: C }; }
+
+  // What Mind makes. Each figure is one closed walk about the middle of the Mind loop that
+  // starts and ends at its lowest inner point, heading left.
+  const [cx, cy] = MINDC, z0 = 4 * PITCH, z1 = 4.6 * PITCH;
+  let walk;
+  if (kind === 'six') walk = v => {                                // six folds, uneven: the good realms wide, the bad ones tight
+    const a = v * TAU, up = -Math.cos(a), b = .56 + .06 * up, r = .435;
+    const p = dir(a), q = dir(-5 * a + Math.PI), sway = 1 + .035 * Math.sin(3 * a + .6) * Math.sin(a / 2);
+    return [(p[0] + b * q[0]) * r * sway, (p[1] + b * q[1]) * r * sway];
+  };
+  if (kind === 'mandala') walk = v => {
+    const a = v * TAU * 5, p = dir(a), q = dir(-7 / 5 * a + Math.PI), r = .455, b = .5;
+    return [(p[0] + b * q[0]) * r, (p[1] + b * q[1]) * r];
+  };
+  if (kind === 'wound' || kind === 'tight' || kind === 'bound') {
+    const turns = 13, R = { wound: .60, tight: .215, bound: .47 }[kind], squash = { wound: .42, tight: .5, bound: .46 }[kind];
+    walk = v => {                                                  // a ball of thread: an ellipse that keeps turning as it is wound
+      const a = v * TAU * turns, b = v * TAU * 2, p = dir(a);
+      const g = R * (1 - .16 * Math.sin(v * 9) * smooth(0, .1, v) * smooth(0, .1, 1 - v)), ex = p[0] * g * squash, ey = p[1] * g;
+      return [ex * Math.cos(b) - ey * Math.sin(b), ex * Math.sin(b) + ey * Math.cos(b)];
+    };
+  }
+  const low = walk(0), vx = cx + low[0], vy = cy + low[1];
+  const pinch = kind === 'tight' ? .8 : kind === 'wound' ? .95 : 1; // the whole Mind loop is drawn in as it tightens
+  const i4 = iL(4), cut = .6;
+  const seen = i => { const k = D / (D + Z[i] - INSIDE); return [X[i] * k * pinch, Y[i] * k]; };
+  for (let i = i4; i < iX; i++) { const p = seen(i); inside(i, p[0], p[1], Z[i], 0); }
+  const j0 = Math.round(cut * nL), A = seen(i4 + j0), B = seen(i4 + j0 - 1);
+  A[0] /= pinch; B[0] /= pinch;
+  const reachIn = (nL - j0) * .55, ta = [(A[0] - B[0]) * reachIn, (A[1] - B[1]) * reachIn], tb = [-1.1, 0];
+  const hermite = (p, m, q, n, s) => { const s2 = s * s, s3 = s2 * s; const h = [2 * s3 - 3 * s2 + 1, s3 - 2 * s2 + s, -2 * s3 + 3 * s2, s3 - s2];
+    return [0, 1].map(d => h[0] * p[d] + h[1] * m[d] + h[2] * q[d] + h[3] * n[d]); };
+  for (let j = j0; j < nL; j++) {                                  // Mind's line does not come home; it goes on inward
+    const s = (j - j0) / (nL - j0), p = hermite(A, ta, [vx, vy], tb, s);
+    inside(i4 + j, p[0], p[1], mix(Z[i4 + j0 - 1], z0, s), smooth(.1, .9, s));
+  }
+  for (let j = 0; j < nX; j++) { const v = j / nX, p = walk(v); inside(iX + j, cx + p[0], cy + p[1], mix(z0, z1, v), 1); }
+  const J = [-.66, .1], nJ = Math.round(nO * .4);
+  for (let j = 0; j < nO; j++) {
+    if (j < nJ) { const s = j / nJ, p = hermite([vx, vy], [-1.0, 0], J, [-.55, -.55], s); inside(iO + j, p[0], p[1], z1, 1 - smooth(.3, 1, s)); }
+    else { const x = reach((j - nJ) / (nO - nJ - 1)); inside(iO + j, J[0] - x, J[1] - .42 * Math.tanh(x / .42), z1, 0); }
+  }
+  return { x: X, y: Y, z: Z, c: C };
+}
+const shapes = {};
+const shape = k => shapes[k] || (shapes[k] = build(k));
+
+/* ----------------------------------------------------------------- camera
+   T is the point looked at, lam = 1/distance, m = pixels per unit at T, (ax, ay) = where T lands.
+   Tipping is a real change of position: the coil itself never moves. */
+let nameSize = 18, W = 1, H = 1, SH = 1, dpr = 1, U = 100, cx0 = 0, cy0 = 0, thick = 1;
+const EYE = { tx: .24, ty: .27, tz: 0, lam: 1 / 5, yaw: 1.468, pitch: .2 };   // the one place from which the skull is a skull
+const CAMS = {
+  front: () => ({ tx: 0, ty: 0, tz: 0, lam: 1 / D, m: U, ax: cx0, ay: cy0, yaw: 0, pitch: 0 }),
+  inside: () => ({ tx: 0, ty: 0, tz: INSIDE, lam: 1 / D, m: U, ax: cx0, ay: cy0, yaw: 0, pitch: 0 }),
+  above: () => ({ tx: 0, ty: 1.1, tz: 2 * PITCH, lam: 1 / 60, m: Math.min(SH * .74 / (4 * PITCH), W * .8 / 2.5), ax: cx0, ay: SH * .53, yaw: 0, pitch: Math.PI / 2 }),
+  picture: () => ({ tx: 0, ty: 1, tz: 0, lam: 1 / 7, m: Math.min(SH * .72, W * .8) / 2, ax: cx0, ay: SH * .54, yaw: 0, pitch: 0 }),
+  oblique: () => ({ ...EYE, m: Math.min(SH * 3.1, W * 3.6), ax: cx0, ay: SH * .54 }),
+  // Extensions for later: upward (from the top) and downward (from below) are two more entries here.
+};
+const VIEWS = { ambassadors: ['picture', 'oblique'], tipped: ['front', 'above'], polishing: ['front', 'above'], 'just-sitting': ['front', 'above'] };
+const mixCam = (a, b, t, tl = t) => { const o = {}; for (const k in a) o[k] = mix(a[k], b[k], k === 'lam' ? tl : t); return o; };
+const viewCam = (id, v) => { const [a, b] = VIEWS[id], A = CAMS[a](), B = CAMS[b](), c = mixCam(A, B, v, 1 - (1 - v) ** 1.8);
+  if (b === 'oblique') { const t = smooth(0, .5, v); c.tx = mix(A.tx, B.tx, t); c.ty = mix(A.ty, B.ty, t); c.m = A.m * (B.m / A.m) ** (v ** 1.6); }
+  return b === 'above' && v > 0 && v < 1 ? framed(c, v) : c; };
+// keep the whole coil in the frame while it tips
+function extent(c) {
+  const s = shape('n4'), b = basis(c), o = [0, 0, 0]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < N; i += 7) { if ((i < nI || i >= iO) && Math.abs(s.x[i]) > 1.2) continue; project(c, b, s.x[i], s.y[i], s.z[i], o); x0 = Math.min(x0, o[0]); x1 = Math.max(x1, o[0]); y0 = Math.min(y0, o[1]); y1 = Math.max(y1, o[1]); }
+  return [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0];
+}
+function framed(c, v) {
+  const a = extent(CAMS.front()), b = extent(CAMS.above()), e = extent(c), k = Math.min(1, mix(a[3], b[3], v) / e[3], W * .94 / e[2]);
+  c.m *= k; c.ax = mix(a[0], b[0], v) - (e[0] - c.ax) * k; c.ay = mix(a[1], b[1], v) - (e[1] - c.ay) * k; return c;
+}
+const basis = c => {
+  const sp = Math.sin(c.pitch), cp = Math.cos(c.pitch), sy = Math.sin(c.yaw), co = Math.cos(c.yaw);
+  return { rx: co, rz: sy, ux: -sy * sp, uy: cp, uz: co * sp, fx: -sy * cp, fy: -sp, fz: co * cp };
+};
+function project(c, b, x, y, z, out) {
+  x -= c.tx; y -= c.ty; z -= c.tz;
+  const w = 1 + (x * b.fx + y * b.fy + z * b.fz) * c.lam;           // distance along the gaze, 1 at T
+  const s = c.m / Math.max(w, .02);
+  out[0] = c.ax + (x * b.rx + z * b.rz) * s; out[1] = c.ay - (x * b.ux + y * b.uy + z * b.uz) * s; out[2] = w / c.lam;
+  return out;
+}
+
+/* ------------------------------------------------- the picture in step 12
+   A diagram of the painting: two standing figures, a table with its instruments, and a skull.
+   The skull is drawn as it looks from the side and then cast back onto the picture plane along
+   the eye's own lines of sight, which is how the stretched shape at the front is made. */
+const arc = (x, y, rx, ry, a0 = 0, a1 = TAU, n = 60) => Array.from({ length: n + 1 }, (_, i) => { const a = mix(a0, a1, i / n); return [x + rx * Math.cos(a), y + ry * Math.sin(a)]; });
+const seg = (...p) => { const o = []; for (let i = 0; i < p.length - 1; i++) for (let j = 0; j < 12; j++) o.push([mix(p[i][0], p[i + 1][0], j / 12), mix(p[i][1], p[i + 1][1], j / 12)]); o.push(p[p.length - 1]); return o; };
+const curve = (p, closed) => { const o = [], n = p.length, g = i => closed ? p[(i + n) % n] : p[clamp(i, 0, n - 1)];
+  for (let i = 0; i < (closed ? n : n - 1); i++) for (let j = 0; j < 14; j++) { const t = j / 14, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
+    o.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); }
+  o.push(closed ? o[0] : p[n - 1]); return o; };
+const PICTURE = (() => {
+  const man = (x, w, s) => [arc(x, 1.62, .085, .105), curve([[x - w, .3], [x - w * .98, .8], [x - w * .8, 1.3], [x - .07, 1.5]]), curve([[x + .07, 1.5], [x + w * .8, 1.3], [x + w * .98, .8], [x + w, .3]]),
+    seg([x - w, .3], [x + w, .3]), curve([[x + s * .02, 1.45], [x + s * .1, 1.05], [x + s * .06, .3]])];
+  return [...man(-.68, .235, 1), ...man(.68, .215, -1),
+    seg([-.4, 1.12], [.4, 1.12]), seg([-.4, 1.07], [.4, 1.07]), seg([-.4, .62], [.4, .62]), seg([-.36, 1.07], [-.36, .3]), seg([.36, 1.07], [.36, .3]),
+    arc(-.2, 1.27, .13, .13), arc(-.2, 1.27, .13, .04), seg([.03, 1.12], [.1, 1.34], [.17, 1.12]), arc(.29, 1.2, .06, .075),
+    arc(-.2, .74, .11, .11), arc(-.2, .74, .11, .034), seg([.0, .62], [.04, .72], [.3, .72], [.33, .62])];
+})();
+const SKULL = (() => {
+  const half = [[0, .62], [.25, .585], [.42, .45], [.485, .25], [.46, .06], [.4, -.07], [.41, -.18], [.335, -.27], [.272, -.32], [.255, -.45], [.2, -.575], [.1, -.63]];
+  const head = curve([...half, [0, -.64], ...half.slice(1).reverse().map(([x, y]) => [-x, y])], true);
+  const eye = s => curve([[s * .08, .01], [s * .13, .1], [s * .24, .125], [s * .33, .06], [s * .325, -.05], [s * .23, -.105], [s * .12, -.075]], true);
+  const teeth = [-.15, -.09, -.03, .03, .09, .15].map(x => seg([x, -.355 - x * x], [x * .97, -.47 - x * x * .6]));
+  const flat = [head, eye(1), eye(-1), curve([[0, -.09], [.055, -.2], [.035, -.245], [0, -.215], [-.035, -.245], [-.055, -.2]], true), curve([[-.2, -.4], [-.1, -.412], [0, -.415], [.1, -.412], [.2, -.4]]), ...teeth];
+  const scale = .168, c = EYE, b = basis(c);
+  return flat.map(line => line.map(([x, y]) => {
+    x *= scale; y *= scale;
+    const k = x * b.rz + y * b.uz, w = -k / (b.fz + k * c.lam), g = 1 + w * c.lam;
+    return [c.tx + g * (x * b.rx + y * b.ux) + w * b.fx, c.ty + g * y * b.uy + w * b.fy];
+  }));
+})();
+
+/* ------------------------------------------------------------------ steps
+   phases: figure, seconds, how alive the water is (live), how much it trembles (trem) */
+const PLAN = {
+  off: { cam: 'front', ph: [['n1', .1, 1, 0]] },
+  energy: { cam: 'front', ph: [['n1', 2.4, 1, 0]], loops: 1 },
+  matter: { cam: 'front', ph: [['n2', 3.4, 1, 0]], loops: 2 },
+  life: { cam: 'front', ph: [['n3', 3.4, 1, 0]], loops: 3 },
+  mind: { cam: 'front', ph: [['n4', 3.4, 1, 0]], loops: 4 },
+  here: { cam: 'inside', camT: 6.5, camWait: 2.2, ph: [['here', 3.2, 1, 0]], loops: 4, inner: true },
+  'six-realms': { cam: 'inside', ph: [['six', 4.2, 1, .25]], realms: true },
+  suffering: { cam: 'inside', ph: [['wound', 3.2, .9, .5], ['tight', 5.2, .55, 1]], snap: 9.2 },
+  bound: { cam: 'inside', ph: [['bound', 3, .6, .35]], reader: true },
+  'not-meditation': { cam: 'inside', ph: [['mandala', 4.6, .95, 0]] },
+  zazen: { cam: 'front', camT: 5, camWait: .8, ph: [['n4', 5, .45, 0], ['n3', 2.6, .35, 0], ['n2', 2.6, .28, 0], ['n1', 2.8, .2, 0], ['level', 4.2, .12, 0]] },
+  'the-whole': { cam: 'front', ph: [['level', 2, .22, 0]], ends: true },
+  ambassadors: { ph: [['frame', 3, .25, 0]], sweep: [5.2, 5], picture: true },
+  'from-the-front': { cam: 'front', camT: 2.6, ph: [['n4', 3.4, .8, 0]], loops: 4 },
+  tipped: { ph: [['n4', 2, .85, 0]], loops: 4, sweep: [1.6, 9] },
+  polishing: { ph: [['n4', 2, .5, 0]], sweep: [0, 3, .62], polish: [2.6, 8] },
+  'just-sitting': { ph: [['n4', 2.4, 1.3, 0]], breathe: 26 },
+};
+
+/* ----------------------------------------------------------------- state */
+const cur = { x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), c: new Float32Array(N) };
+const from = { x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), c: new Float32Array(N) };
+const S = { step: 0, t: 0, ph: 0, phT: 0, cam: null, camFrom: null, live: 1, liveFrom: 1, trem: 0, tremFrom: 0,
+  head: 0, tail: 0, view: 0, viewFrom: 0, held: false, back: null, pic: 0, cut: 0, rough: 0, polish: 0, clock: 0, ghost: 1, playing: false };
+const copy = (a, b) => { for (const k of ['x', 'y', 'z', 'c']) a[k].set(b[k]); };
+copy(cur, shape('n1'));
+
+// second-order step response: starts from rest, rises, runs a little over, settles, like water finding its height
+const settle = t => t >= 1 ? 1 : 1 - Math.exp(-6 * t) * (Math.cos(4.4 * t) + 1.364 * Math.sin(4.4 * t)) * (1 - t * t * t);
+const glide = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };
+
+const plan = () => PLAN[STEPS[S.step].id];
+function go(n, instant) {
+  n = clamp(n, 0, STEPS.length - 1);
+  const was = S.step, wv = VIEWS[STEPS[was].id], nv_ = VIEWS[STEPS[n].id];
+  if (!S.back && was !== n && wv && S.view > .02 && !(nv_ && nv_[1] === wv[1])) S.back = { id: STEPS[was].id, v: S.view, t: 0 };
+  S.step = n; S.t = 0; S.ph = 0; S.phT = 0; S.held = false;
+  copy(from, cur); S.liveFrom = S.live; S.tremFrom = S.trem;
+  S.camFrom = S.cam ? { ...S.cam } : null;
+  const id = STEPS[n].id;
+  if (!S.back) S.view = nv_ && wv && nv_[1] === wv[1] ? S.view : 0; S.viewFrom = S.back ? 0 : S.view;
+  S.polish = 0;
+  if (n > 0 && was === 0) { S.head = 0; S.tail = 0; if (n === 1) copy(cur, shape('n1')); copy(from, cur); }
+  if (instant || still) finish();
+  words(); marks();
+  try { if (location.hash.slice(1) !== (n ? id : '')) history.replaceState(null, '', n ? '#' + id : location.pathname + location.search); } catch (e) {}
+  if (still) frame(0);
+}
+function finish() {                                                // jump to where the step comes to rest
+  S.back = null; if (!VIEWS[STEPS[S.step].id]) S.view = 0;
+  const p = plan(), last = p.ph[p.ph.length - 1];
+  copy(cur, shape(last[0])); copy(from, cur); S.ph = p.ph.length - 1; S.phT = last[1]; S.live = last[2]; S.trem = last[3]; S.t = 60;
+  S.head = S.step ? 1 : 0; S.ghost = S.step ? 0 : 1; S.tail = 0; S.cut = p.snap ? 1 : 0; S.pic = p.picture ? 1 : 0; S.camFrom = null;
+  if (p.sweep) S.view = p.sweep[2] ?? 1; if (p.breathe) S.view = .42; S.polish = 1; S.rough = 0; camera();
+}
+
+function tick(dt) {
+  if (S.back) {
+    const b = S.back; b.t += dt; S.clock += dt; S.view = b.v * (1 - glide(b.t / 1.9));
+    if (b.t < 1.9) return;
+    S.view = 0; S.camFrom = viewCam(b.id, 0); S.back = null;
+  }
+  S.t += dt; S.clock += dt * mix(.55, 1, clamp(S.live));
+  const p = plan(), id = STEPS[S.step].id;
+  // the figure
+  S.phT += dt;
+  let q = p.ph[S.ph];
+  if (S.phT >= q[1] && S.ph < p.ph.length - 1) { S.ph++; S.phT = 0; copy(from, shape(q[0])); S.liveFrom = q[2]; S.tremFrom = q[3]; q = p.ph[S.ph]; }
+  const to = shape(q[0]), T = S.phT / q[1], spread = q[0] === 'level' || q[0] === 'frame' || STEPS[S.step].id === 'from-the-front' ? 0 : .22; // the change of shape runs down the stream
+  if (T <= 1.02) for (let i = 0; i < N; i++) {
+    const e = settle(clamp(T * (1 + spread) - spread * i / N)), z = cur.z[i] = mix(from.z[i], to.z[i], e);
+    let kf = 1, kt = 1, k = 1; if (!spread) { kf = D / (D + from.z[i]); kt = D / (D + to.z[i]); k = (D + z) / D; }  // level and frame: mix what is seen on the page
+    cur.x[i] = mix(from.x[i] * kf, to.x[i] * kt, e) * k; cur.y[i] = mix(from.y[i] * kf, to.y[i] * kt, e) * k;
+    cur.c[i] = clamp(mix(from.c[i], to.c[i], e));
+  } else copy(cur, to);
+  S.live = mix(S.liveFrom, q[2], glide(T)); S.trem = mix(S.tremFrom, q[3], glide(T));
+  // the water: on, off, and the snapped thread
+  if (S.step) { if (S.ghost < .2) S.head = Math.min(1, S.head + dt / 5.2); S.tail = Math.max(0, S.tail - dt * 2); }
+  else if (S.head > 0) { S.tail += dt / 1.6; if (S.tail >= 1) { S.head = 0; S.tail = 0; } }
+  S.cut = p.snap ? clamp((S.t - p.snap) / 1.8) : Math.max(0, S.cut - dt * 1.6);
+  S.ghost = clamp(S.ghost + (S.step === 0 && S.head === 0 ? dt / 1.4 : -dt / .8));
+  S.pic = clamp(S.pic + (p.picture && S.t > 1.8 ? dt / 1.6 : p.picture ? 0 : -dt / .7));
+  // where we stand
+  if (p.sweep && !S.held) S.view = mix(S.viewFrom, p.sweep[2] ?? 1, glide((S.t - p.sweep[0]) / p.sweep[1]));
+  if (p.breathe && !S.held) { const b = .5 - .5 * Math.cos(S.t / p.breathe * TAU); S.view = mix(S.viewFrom, b, glide(S.t / 6)); }
+  if (p.polish) { S.polish = clamp((S.t - p.polish[0]) / p.polish[1]); S.rough = smooth(0, 1.6, S.t); S.live = mix(.35, 1.1, glide(S.polish)); }
+  else S.rough = Math.max(0, S.rough - dt);
+  if (S.playing && S.t > dwell(S.step)) S.step < STEPS.length - 1 ? go(S.step + 1) : play(false);
+}
+const dwell = n => { const p = PLAN[STEPS[n].id], w = STEPS[n].body.replace(/<[^>]+>/g, '').split(/\s+/).length;
+  const act = Math.max(p.ph.reduce((a, q) => a + q[1], 0), p.sweep ? p.sweep[0] + p.sweep[1] : 0, p.polish ? p.polish[0] + p.polish[1] : 0, p.snap ? p.snap + 2 : 0, n === 1 ? 6.4 : 0, (p.camT || 0) + (p.camWait || 0));
+  return Math.max(act + 1.5, 3 + w / 2.7); };
+
+function camera() {
+  if (S.back) return S.cam = viewCam(S.back.id, S.view);
+  const p = plan(), id = STEPS[S.step].id, goal = p.cam ? CAMS[p.cam]() : viewCam(id, S.view);
+  if (!S.camFrom) return S.cam = goal;
+  const e = glide((S.t - (p.camWait || 0)) / (p.camT || 2.6));
+  return S.cam = e >= 1 ? goal : mixCam(S.camFrom, goal, e);
+}
+
+/* ---------------------------------------------------------------- drawing
+   The line is a ribbon a few pixels wide. The shader draws six strands of water inside it that
+   braid, part and brighten as they run. When the water is still they lie down into one line. */
+const cv = $('gl');
+let gl = null, prog, loc, bufs, ctx2;
+const VERT = `attribute vec2 p; attribute vec4 d; attribute vec2 e; uniform vec2 R; varying vec4 v; varying vec2 w;
+void main(){ v=d; w=e; gl_Position=vec4(p.x/R.x*2.-1., 1.-p.y/R.y*2., 0., 1.); gl_PointSize=e.y; }`;
+const FRAG = `precision highp float; varying vec4 v; varying vec2 w; uniform float T,K,P,G; uniform vec3 I,A,L;
+float h(float n){ return fract(sin(n*12.9898)*43758.5453); }
+float n1(float x){ float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(h(i),h(i+1.),f); }
+void main(){
+  vec3 ink=mix(I,A,v.w);
+  if(P>.5){ float r=length(gl_PointCoord-.5); float a=(1.-smoothstep(.28,.5,r))*v.z; gl_FragColor=vec4(ink*a,a); return; }
+  float x=v.x/K, s=v.y/K, live=w.x, aa=1./K, l=min(live,1.);
+  float glint=pow(n1(s*.017-T*1.55),4.)*l;
+  float c0=live*.55*sin(s*.021-T*1.7);
+  float a=(1.-smoothstep(.52+glint*.35,.52+glint*.35+aa,abs(x-c0)))*mix(.92,.62+.38*n1(s*.03-T*2.2),l);
+  float hi=a*glint*1.6;
+  for(int i=0;i<5;i++){
+    float f=float(i), ph=f*2.4, k=.0105+.0032*f;
+    float c=live*(sin(s*k-T*(1.05+.21*f)+ph)*(1.25+.62*f)+sin(s*k*2.6-T*(1.9+.3*f)+ph*1.7)*(.4+.16*f));
+    float b=n1(s*(.010+.0026*f)-T*(1.25+.3*f)+f*17.);
+    b=b*b*(1.05-.12*f)*smoothstep(.02,.5,live);
+    float q=(1.-smoothstep(.26,.26+aa,abs(x-c)))*b;
+    hi+=q*b*.5; a=a+q*(1.-a);
+  }
+  a*=v.z; vec3 col=mix(ink,L,clamp(hi,0.,1.)*G*(1.-.55*v.w));
+  gl_FragColor=vec4(col*a,a);
+}`;
+function initGL() {
+  gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
+  if (!gl) { ctx2 = cv.getContext('2d'); return; }
+  prog = gl.createProgram();
+  for (const [t, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(prog, s); }
+  gl.linkProgram(prog); gl.useProgram(prog);
+  loc = {}; for (const u of ['R', 'T', 'K', 'P', 'G', 'I', 'A', 'L']) loc[u] = gl.getUniformLocation(prog, u);
+  bufs = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufs);
+  for (const [n, size, off] of [['p', 2, 0], ['d', 4, 8], ['e', 2, 24]]) { const a = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, size, gl.FLOAT, false, 32, off); }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+}
+cv.addEventListener('webglcontextlost', e => e.preventDefault());
+cv.addEventListener('webglcontextrestored', initGL);
+
+let ink = {};
+function inks() {
+  const cs = getComputedStyle(document.documentElement), hex = n => { const v = cs.getPropertyValue(n).trim(); return [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16) / 255); };
+  const paper = document.documentElement.dataset.ground === 'paper';
+  ink = { I: hex('--ink'), A: hex('--accent'), L: paper ? hex('--ink') : [1, 1, 1], G: paper ? 0 : 1, css: cs.getPropertyValue('--ink') };
+}
+
+const px = new Float32Array(N), py = new Float32Array(N), len = new Float32Array(N), pa = new Float32Array(N), arcs = new Float32Array(N);
+const MAXV = 24000, verts = new Float32Array(MAXV * 8); let nv = 0;
+// one strip: xs, ys in css px; al alpha; ac accent; lv liveliness
+function strip(n, xs, ys, al, ac, lv, halfWidth, s0 = 0) {
+  if (nv + n * 2 + 4 > MAXV) return;
+  let tx = 1, ty = 0, s = s0, first = true;
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = xs[b] - xs[a], dy = ys[b] - ys[a], l = Math.hypot(dx, dy);
+    if (l > .02) { tx = dx / l; ty = dy / l; }
+    if (i) s += Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]);
+    for (let side = -1; side <= 1; side += 2) {
+      const o = nv * 8, w = halfWidth * side;
+      verts[o] = (xs[i] - ty * w) * dpr; verts[o + 1] = (ys[i] + tx * w) * dpr;
+      verts[o + 2] = w * dpr; verts[o + 3] = s * dpr; verts[o + 4] = al[i]; verts[o + 5] = ac[i]; verts[o + 6] = lv; verts[o + 7] = 1; nv++;
+      if (first) { for (let k = 0; k < 8; k++) verts[nv * 8 + k] = verts[o + k]; nv++; first = false; }  // degenerate join
+    }
+  }
+  const o = (nv - 1) * 8; for (let k = 0; k < 8; k++) verts[nv * 8 + k] = verts[o + k]; nv++;
+}
+
+// spray: a few drops thrown from the moving head and from each new fold, falling back
+const drops = []; let owed = 0;
+function spray(dt) {
+  if (still) return;
+  const p = plan(), turning = S.step && S.head < .8 && S.head > .02, fold = p.loops && S.step > 1 && S.step < 6 && S.phT > .5 && S.phT < 2.1;
+  owed += dt * (turning ? 46 : fold ? 40 : 0);
+  while (owed > 1 && drops.length < 160) {
+    owed--;
+    let i;
+    if (turning) i = headAt; else { const k = S.step === 5 ? iX + (Math.random() * 2 * nX / 4 | 0) : iL(p.loops); i = k + ((.3 + .4 * Math.random()) * nL | 0); }
+    if (!(i > 1 && i < N - 1) || pa[i] < .1) continue;
+    const dx = px[i + 1] - px[i - 1], dy = py[i + 1] - py[i - 1], l = Math.hypot(dx, dy) || 1, v = (30 + 60 * Math.random()) * thick, side = Math.random() - .5;
+    drops.push({ x: px[i], y: py[i], vx: dx / l * v - dy / l * side * 50, vy: dy / l * v + dx / l * side * 50 - 14, a: 1, r: .8 + 1.1 * Math.random(), c: cur.c[i] });
+  }
+  for (let j = drops.length; j--;) { const d = drops[j]; d.vy += 95 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.a -= dt * .85; if (d.a <= 0) drops.splice(j, 1); }
+}
+
+const P3 = [0, 0, 0]; let headAt = 0;
+function layout2d(cam) {                                            // where every sample of the line falls on the screen
+  const b = basis(cam), t = S.clock, sw = .006 * S.live, snapAt = iX + nX * .86, gapA = S.cut * 70, gapB = S.cut * S.cut * (N - snapAt);
+  let u = 0;                                                       // length along the thread, so that folded-away samples move as one
+  for (let i = 0; i < N; i++) {
+    let x = cur.x[i], y = cur.y[i], z = cur.z[i];
+    if (i) u += Math.min(.3, Math.hypot(x - cur.x[i - 1], y - cur.y[i - 1], z - cur.z[i - 1]));
+    len[i] = u;
+    const g = sw * (Math.sin(u * .43 - t * 1.1) + .6 * Math.sin(u * 1.1 - t * 1.9));                  // slow breathing of the loops
+    project(cam, b, x * (1 + g), y * (1 + g), z, P3);
+    let X = P3[0], Y = P3[1];
+    if (S.trem > .001 && cur.c[i] > .01) {                          // the thread under strain
+      const a = S.trem * cur.c[i] * 2.4 * thick * (1 - S.cut);
+      X += a * Math.sin(u * 9 + t * 23) * Math.sin(u * 1.7 - t * 2.1); Y += a * Math.sin(u * 11 - t * 19) * Math.sin(u * 2.1 + t * 1.7);
+    }
+    px[i] = X; py[i] = Y;
+    let a = smooth(NEAR, .7, P3[2]);
+    if (S.cut > 0) a *= 1 - smooth(0, 14, i - (snapAt - gapA)) * (1 - smooth(0, 14, i - (snapAt + gapB)));
+    pa[i] = a;
+  }
+  if (S.rough > 0 && S.polish < 1) for (let i = 0; i < N; i++) {     // an unpolished line, kinked and dull until it is wiped
+    const w = len[i], r = S.rough * smooth(S.polish * 1.2 - .04, S.polish * 1.2 + .08, w / u) * 2.6 * thick;
+    if (r > .01) { px[i] += r * (Math.sin(w * 7) + .5 * Math.sin(w * 15 + 1) * Math.sin(w * 3)); py[i] += r * (Math.sin(w * 6 + 2) + .5 * Math.sin(w * 16) * Math.sin(w * 2.3)); pa[i] *= 1 - .45 * clamp(r / 3); }
+  }
+  // a loop that has all but closed is only the pinch again
+  for (let k = 0; k < 8; k++) {
+    const i0 = k < 4 ? iL(k + 1) : iX + (k - 4) * nX / 4, n = k < 4 ? nL : nX / 4; let far = 0;
+    for (let j = 0; j < n; j += 6) far = Math.max(far, Math.abs(px[i0 + j] - px[i0]) + Math.abs(py[i0 + j] - py[i0]));
+    const f = smooth(3, 16 * thick, far); if (f < 1) for (let j = 1; j < n; j++) pa[i0 + j] *= f;
+  }
+  // turning on and off: measure along the visible line
+  let s = 0, start = -1; arcs[0] = 0;
+  for (let i = 1; i < N; i++) {
+    const on = px[i] > -40 && px[i] < W + 40 && pa[i] > 0; if (on && start < 0) start = i;
+    s += start < 0 || !on ? 0 : Math.min(200, Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1])); arcs[i] = s;
+  }
+  headAt = 0;
+  if (S.head < 1 || S.tail > 0) {
+    const h = S.head * (s + 60), q = S.tail * (s + 60);
+    for (let i = 0; i < N; i++) { if (arcs[i] < h - 34) headAt = i; pa[i] *= S.head >= 1 ? 1 : 1 - smooth(h - 40, h, arcs[i]); if (S.tail > 0) pa[i] *= smooth(q - 60, q, arcs[i]); }
+  }
+}
+
+function frame(dt) {
+  const cam = camera();
+  layout2d(cam); nv = 0;
+  spray(dt);
+  const HW = 6.6 * thick;
+  if (S.pic > 0) { const f = 1 - .7 * S.pic * S.view; for (let i = 0; i < N; i++) pa[i] *= f; }
+  if (S.ghost > 0) dry(cam);
+  if (S.head > 0) strip(N, px, py, pa, cur.c, S.live, HW);
+  if (S.pic > 0) picture(cam);
+  if (gl) {
+    gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(loc.R, cv.width, cv.height); gl.uniform1f(loc.T, S.clock); gl.uniform1f(loc.K, thick * dpr); gl.uniform1f(loc.P, 0); gl.uniform1f(loc.G, ink.G);
+    gl.uniform3fv(loc.I, ink.I); gl.uniform3fv(loc.A, ink.A); gl.uniform3fv(loc.L, ink.L);
+    const line = nv;
+    for (const d of drops) { const o = nv * 8; if (nv >= MAXV) break; verts[o] = d.x * dpr; verts[o + 1] = d.y * dpr; verts[o + 2] = 0; verts[o + 3] = 0; verts[o + 4] = Math.min(1, d.a * 1.4) * .75; verts[o + 5] = d.c; verts[o + 6] = 0; verts[o + 7] = d.r * 2 * thick * dpr; nv++; }
+    gl.bufferData(gl.ARRAY_BUFFER, verts.subarray(0, nv * 8), gl.DYNAMIC_DRAW);
+    if (line) gl.drawArrays(gl.TRIANGLE_STRIP, 0, line);
+    if (nv > line) { gl.uniform1f(loc.P, 1); gl.drawArrays(gl.POINTS, line, nv - line); }
+  } else if (ctx2) {                                                // no WebGL: the same line, without the water
+    ctx2.setTransform(dpr, 0, 0, dpr, 0, 0); ctx2.clearRect(0, 0, W, H); ctx2.strokeStyle = ink.css; ctx2.lineWidth = 1.4 * thick; ctx2.beginPath();
+    let pen = false; for (let i = 0; i < N; i++) { if (pa[i] < .3) { pen = false; continue; } pen ? ctx2.lineTo(px[i], py[i]) : ctx2.moveTo(px[i], py[i]); pen = true; } ctx2.stroke();
+  }
+  placeLabels(cam);
+}
+const qx = new Float32Array(900), qy = new Float32Array(900), qa = new Float32Array(900), qc = new Float32Array(900);
+const gx = new Float32Array(N), gy = new Float32Array(N), ga = new Float32Array(N), gc = new Float32Array(N);
+function dry(cam) {                                                 // before the water: the empty channels
+  const s = shape('n4'), b = basis(cam);
+  for (let i = 0; i < N; i++) { project(cam, b, s.x[i], s.y[i], s.z[i], P3); gx[i] = P3[0]; gy[i] = P3[1]; ga[i] = i >= iX && i < iO ? 0 : .34 * S.ghost; }
+  strip(N, gx, gy, ga, gc, .02, 4 * thick);
+}
+function picture(cam) {
+  const b = basis(cam);
+  const draw = (line, alpha, w) => { line.forEach(([x, y], i) => { project(cam, b, x, y, 0, P3); qx[i] = P3[0]; qy[i] = P3[1]; qa[i] = alpha * smooth(NEAR, .5, P3[2]); }); strip(line.length, qx, qy, qa, qc, .02, w); };
+  for (const l of PICTURE) draw(l, S.pic * mix(.55, .22, S.view), 3 * thick);
+  for (const l of SKULL) draw(l, S.pic, 4 * thick);
+}
+
+/* ----------------------------------------------------------------- labels */
+const box = $('labels'), pool = {};
+const NAMES = ['energy', 'matter', 'life', 'mind'];
+const REALMS = [['餓鬼', 0], ['畜生', 1], ['人', 2], ['天', 3], ['修羅', 4], ['地獄', 5]];
+const label = (key, text, cls = '') => { const e = document.createElement('span'); e.textContent = text; e.className = cls; box.append(e); return pool[key] = { e, w: 0, on: false, x: 0, y: 0 }; };
+NAMES.forEach((n, k) => { label('L' + (k + 1), n); label('X' + (k + 1), n, 'mine'); });
+REALMS.forEach(([t, k]) => label('R' + k, t, 'kan')); label('kokoro', '心', 'kokoro'); label('infL', 'infinity'); label('infR', 'infinity');
+box.insertAdjacentHTML('beforeend', '<svg id="reader" viewBox="0 0 26 44"><g fill="none" stroke="var(--ink)" stroke-width="1.8"><circle cx="13" cy="13" r="9"/><path d="M13 22V38"/></g></svg>');
+const reader = $('reader');
+function put(key, on, x, y, ax = .5) {
+  const l = pool[key]; if (on !== l.on) { l.on = on; l.e.classList.toggle('on', on); }
+  if (!on) return; if (!l.w) l.w = l.e.offsetWidth;
+  l.e.style.transform = `translate(${(x - l.w * ax).toFixed(1)}px,${y.toFixed(1)}px)`;
+}
+function placeLabels(cam) {
+  const p = plan(), tip = clamp(cam.pitch / (Math.PI / 2)), inn = S.step === 5 && S.t > 7.6, em = nameSize;
+  const loopLabel = (key, on, apex, i0, n, below) => {               // under the crest from the front; beside the bend from above
+    if (!on) return put(key, false);
+    const room = below ? py[below] - py[apex] : 1e3, gap = Math.min(room / 2, 11 * thick + 5) - em * .56;
+    let side = apex; if (tip > .01) for (let i = i0 + (n >> 1); i < i0 + n; i += 3) if (px[i] > px[side]) side = i;
+    const e = smooth(.1, .5, tip); put(key, true, mix(px[apex], px[side] + 12 + 5 * thick, e), mix(py[apex] + gap, py[side] - em * .56, e), mix(.5, 0, e));
+  };
+  for (let k = 1; k <= 4; k++) {
+    let on = !!p.loops && k <= p.loops && (S.step !== 1 || S.head > .62) && (k < p.loops || S.step > 5 || S.phT > 1.3 || S.step === 1);
+    if (S.back || (p.ph[0][0] === 'n4' && p.cam && S.step > 5 && S.t < 2.2)) on = false;        // wait until the loops are there to name
+    if (S.step === 5) on = k === 4 || S.t < 2.4;
+    loopLabel('L' + k, on, iL(k) + (nL * .5 | 0), iL(k), nL, p.loops > k ? iL(k + 1) + (nL * .5 | 0) : 0);
+    const q = nX / 4; loopLabel('X' + k, inn, iX + (k - 1) * q + (q * .5 | 0), iX + (k - 1) * q, q, k < 4 ? iX + k * q + (q * .5 | 0) : 0);
+  }
+  const six = !!p.realms && S.t > 3, room = U > 170; let mx = 0, my = 0;
+  if (six || p.reader) { mx = cam.ax; my = cam.ay - MINDC[1] * cam.m; }
+  for (const [, k] of REALMS) { const i = iX + ((k + .5) / 6 * nX | 0); put('R' + k, six && room, mix(mx, px[i], .8), mix(my, py[i], .8) - U * .03); }
+  put('kokoro', six, mx, my - .5 * parseFloat(box.style.getPropertyValue('--kokoro') || 40));
+  const ry = my, rOn = !!p.reader && S.t > 2.2; reader.classList.toggle('on', rOn); if (p.reader) reader.style.transform = `translate(${mx - 13}px,${ry - 20}px)`;
+  const ends = !!p.ends && S.t > 1.2; put('infL', ends, 18, cam.ay - cam.m - 32, 0); put('infR', ends, W - 18, cam.ay - cam.m - 32, 1);
+}
+
+/* --------------------------------------------------------- words and hands */
+let capTimer = 0;
+function words() {
+  const s = STEPS[S.step], cap = $('cap');
+  const fill = () => {
+    cap.innerHTML = `<h1>${s.title}${s.jp ? `<span lang="ja">${s.jp}</span>` : ''}</h1><div class="body">${s.body}</div>${s.view ? `<label id="view"><span>${s.view[0]}</span><input type="range" id="pos" min="0" max="1000" value="${S.view * 1000 | 0}" aria-label="Where you stand"><span>${s.view[1]}</span></label>` : ''}`;
+    cap.classList.remove('off');
+    const st = $('start'); if (st) st.onclick = () => go(1);
+    const pos = $('pos'); if (pos) pos.oninput = () => { hold(); S.view = pos.value / 1000; if (still) frame(0); };
+    if (pos) pos.onpointerup = () => pos.blur();                   // so the arrow keys go back to turning the steps
+  };
+  clearTimeout(capTimer);
+  if (still || !cap.firstChild) fill(); else { cap.classList.add('off'); capTimer = setTimeout(fill, 340); }
+  $('stage').classList.toggle('can-tip', !!s.view);
+  cv.setAttribute('aria-label', s.title);
+}
+const hold = () => { S.held = true; if (S.playing) play(false); };
+const ticks = [];
+for (const [a, b, name] of MOVEMENTS) {
+  const g = document.createElement('span'); g.title = name;
+  for (let n = a; n <= b; n++) { const t = document.createElement('button'); t.type = 'button'; t.innerHTML = '<i></i>'; t.setAttribute('aria-label', `${name}: ${STEPS[n].title}`); t.title = STEPS[n].title; t.onclick = () => go(n); g.append(t); ticks[n] = t; }
+  $('ticks').append(g);
+}
+function marks() {
+  ticks.forEach((t, n) => { t.classList.toggle('done', n < S.step); n === S.step ? t.setAttribute('aria-current', 'step') : t.removeAttribute('aria-current'); });
+  $('bBack').disabled = S.step === 0; $('bNext').disabled = S.step === STEPS.length - 1;
+}
+function play(on) { S.playing = on; $('bPlay').textContent = on ? 'Pause' : 'Play'; if (on && S.step === STEPS.length - 1) go(0); else if (on && S.step === 0) go(1); }
+function ground(paper) { paper ? document.documentElement.dataset.ground = 'paper' : delete document.documentElement.dataset.ground; $('bGround').textContent = paper ? 'Night' : 'Paper'; inks(); try { localStorage.setItem('ontograph-ground', paper ? 'paper' : 'night'); } catch (e) {} if (still) frame(0); }
+const bare = () => { document.body.classList.toggle('bare'); resize(); };
+const full = () => { const d = document; try { d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
+$('bBack').onclick = () => go(S.step - 1); $('bNext').onclick = () => go(S.step + 1); $('bPlay').onclick = () => play(!S.playing);
+$('bGround').onclick = () => ground(document.documentElement.dataset.ground !== 'paper'); $('bBare').onclick = bare; $('bFull').onclick = full;
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const slider = e.target.id === 'pos', button = e.target.tagName === 'BUTTON';
+  if (e.key === 'PageDown' || (!slider && e.key === 'ArrowRight') || (e.key === ' ' && !button)) { e.preventDefault(); go(S.step + 1); }
+  else if (e.key === 'PageUp' || (!slider && e.key === 'ArrowLeft')) { e.preventDefault(); go(S.step - 1); }
+  else if (e.key === 'p') play(!S.playing); else if (e.key === 'n') $('bGround').click(); else if (e.key === 'h') bare(); else if (e.key === 'f') full(); else if (e.key === 'Home') go(0);
+});
+// drag to move yourself; a tap goes on to the next step
+let grab = null;
+$('stage').addEventListener('pointerdown', e => { if (e.target.closest('.bar')) return; grab = { x: e.clientX, y: e.clientY, v: S.view, moved: false }; if (STEPS[S.step].view) $('stage').setPointerCapture(e.pointerId); });
+$('stage').addEventListener('pointermove', e => {
+  if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (Math.hypot(dx, dy) > 8) grab.moved = true;
+  if (grab.moved && STEPS[S.step].view) { hold(); S.view = clamp(grab.v + (STEPS[S.step].id === 'ambassadors' ? -dx / 320 : dy / 380)); const pos = $('pos'); if (pos) pos.value = S.view * 1000; if (still) frame(0); }
+});
+$('stage').addEventListener('pointerup', () => { if (grab && !grab.moved) go(S.step + 1); grab = null; });
+$('stage').addEventListener('pointercancel', () => grab = null);
+
+function resize() {
+  W = innerWidth; H = innerHeight; SH = $('stage').clientHeight; document.documentElement.style.setProperty('--sh', SH + 'px'); dpr = Math.min(devicePixelRatio || 1, 2.5);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const top = 50, h = SH - top;
+  U = Math.min(h * .95 / (HEIGHT * size(1) + STRAND + .06), W * .9 / (2 * size(1))); cx0 = W / 2;
+  cy0 = top + h * .5 + (HEIGHT * size(1) - STRAND) * U / 2;
+  thick = clamp(U / 185, 1, 2.3);
+  nameSize = clamp(U * .06, 15.5, 28);
+  box.style.setProperty('--name', nameSize + 'px'); box.style.setProperty('--kan', clamp(U * .057, 11, 28) + 'px'); box.style.setProperty('--kokoro', Math.round(U * .21) + 'px');
+  for (const k in pool) pool[k].w = 0;
+  S.camFrom = null; if (S.cam) frame(0);
+}
+addEventListener('resize', resize);
+if (document.fonts) document.fonts.ready.then(() => { for (const k in pool) pool[k].w = 0; });
+
+/* -------------------------------------------------------------------- run */
+let manual = false, last = 0;
+function loop(now) {
+  if (!manual) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); frame(dt); const pos = $('pos'); if (pos && !S.held) pos.value = S.view * 1000; }
+  if (!still) requestAnimationFrame(loop);
+}
+// A handle for tests, filming and lectures: step the clock by hand, or count how often the line crosses itself on screen.
+window.ontograph = {
+  steps: STEPS.map(s => s.id), state: S, go, build: shape,
+  manual(on = true) { manual = on; },
+  advance(sec, fps = 60) { for (let k = 0, n = Math.round(sec * fps); k < n; k++) { tick(1 / fps); camera(); if (drops.length || S.head < 1) { layout2d(S.cam); spray(1 / fps); } } frame(0); },
+  crossings() {
+    const p = []; for (let i = 0; i < N; i++) if (pa[i] > .2 && px[i] > -W && px[i] < 2 * W && py[i] > -H && py[i] < 2 * H) { const l = p[p.length - 1]; if (!l || Math.hypot(l[0] - px[i], l[1] - py[i]) > 1.5) p.push([px[i], py[i], i]); }
+    let n = 0; const o = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    for (let i = 0; i < p.length - 1; i++) for (let j = i + 3; j < p.length - 1; j++) if ((o(p[i], p[i + 1], p[j]) >= 0) !== (o(p[i], p[i + 1], p[j + 1]) >= 0) && (o(p[j], p[j + 1], p[i]) >= 0) !== (o(p[j], p[j + 1], p[i + 1]) >= 0)) n++;
+    return n;
+  },
+};
+if (self !== top) $('home').removeAttribute('href');                 // shown inside another page: no front page to go back to
+initGL();
+let paper = false; try { paper = localStorage.getItem('ontograph-ground') === 'paper'; } catch (e) {}
+ground(paper); resize();
+const fromHash = () => Math.max(0, STEPS.findIndex(s => s.id === location.hash.slice(1)));
+const n0 = fromHash(); if (n0) S.head = 1;
+go(n0, n0 > 0); if (!still && n0) { S.t = 0; }
+addEventListener('hashchange', () => { const n = fromHash(); if (n !== S.step) go(n); });
+if (still) frame(0); else requestAnimationFrame(t => { last = t; loop(t); });
+}
+</script>
+</body>
+</html>

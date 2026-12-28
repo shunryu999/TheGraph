@@ -10,6 +10,7 @@ This repo holds the buildable parts: prototypes, datasets, specs and the public 
 |---|---|
 | `site/` | The public front page (twigzistence.shunryugarvey.com). |
 | `prototypes/<name>/` | One folder per roadmap project, each with its own `index.html` and `README.md`. Each is published at `/<name>/`. |
+| `versions/<name>/` | Earlier versions of a prototype, each as it stood, with stills. Not published on the site. |
 | `data/` | Datasets the prototypes read (lineages, geocoded timesteps, extracts), with their sources. |
 | `docs/` | The roadmap, the notebook intake log, conventions, and specs for the design document. |
 | `.github/workflows/` | Builds `site/` plus every prototype into one GitHub Pages site. |
@@ -25,6 +26,7 @@ This repo holds the buildable parts: prototypes, datasets, specs and the public 
 | 8 | [IAS machine family](data/ias-machine-lineage/): 23 machines, 1946–1960, placed and dated with sources | First version |
 | 9 | [Cultural dimensions](prototypes/dimensional-reduction/): reusable psychomeme → phonomeme → phenomeme map, then 4D → 3D → 2D → 1D, with source-based and constructed examples | First version |
 | 11 | [Stratasphere viewer](prototypes/stratasphere-viewer/): IAS computers, printing, Unix, SARS-CoV-2 and hominin fossil comparisons as nested shells | M5 released; deep-time case study prepared |
+| 24 | [Ontograph](prototypes/ontograph/): involution as a stepwise teaching animation, from the Big Bang on: one line folded into energy, matter, life and mind, through hell and heaven to one brush circle, and back as a double helix. [Every version](versions/ontograph/) | Version 3.0 |
 
 The full ranked list is in [`docs/roadmap.md`](docs/roadmap.md). The viewer's milestones and outstanding source/platform checks are in [`docs/stratasphere-viewer-roadmap.md`](docs/stratasphere-viewer-roadmap.md).
 
