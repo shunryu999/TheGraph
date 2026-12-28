@@ -2,6 +2,8 @@
 
 A silent teaching companion to the [Ontograph plates](../ontograph-plates/). The Phylograph follows evolution. This piece follows **involution** in twenty steps. The continuous film runs 5 minutes 3 seconds. The captions leave space for the teacher’s voice.
 
+[Compare the four cuts and download the films](https://twigzistence.shunryugarvey.com/ontograph-alt/editions/) · [Browse versioned classroom files and transcripts](editions/README.md)
+
 Open `index.html` directly, or serve the repository and visit [the local prototype](http://localhost:8000/prototypes/ontograph-alt/). The site build includes the directory at `/ontograph-alt/`. The player needs no external images, font downloads or libraries.
 
 ## Leading a session
