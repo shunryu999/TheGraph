@@ -103,9 +103,10 @@ test('keys and slider', async ({ page }) => {
   await expect(page).toHaveURL(/#tipped$/);
 });
 
-for (const [width, height] of [[360, 640], [844, 390], [1280, 720], [1920, 1080]]) test(`words and controls fit ${width} by ${height}`, async ({ page }) => {
+for (const [width, height] of [[360, 640], [844, 390], [1280, 720], [1920, 1080]]) for (const wide of [false, true]) test(`words and controls fit ${width} by ${height}${wide ? ' in a wide fallback font' : ''}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   await page.goto(URL);
+  if (wide) await page.addStyleTag({ content: ':root{--text:"DejaVu Sans",Verdana,sans-serif!important;--wide:"DejaVu Sans",Verdana,sans-serif!important}#cap{letter-spacing:.03em}' });
   const ids = await page.evaluate(() => ontograph.steps);
   for (let n = 0; n < ids.length; n++) {
     const over = await page.evaluate(n => { ontograph.go(n); const c = document.getElementById('cap'), b = document.getElementById('ctl').getBoundingClientRect();

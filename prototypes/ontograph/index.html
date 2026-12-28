@@ -775,11 +775,15 @@ function placeLabels(cam) {
 
 /* --------------------------------------------------------- words and hands */
 let capTimer = 0;
+function fit() {                                                                                 // whatever font arrives, the words stay clear of the buttons
+  const cap = $('cap'), room = $('ctl').getBoundingClientRect().top - 2; cap.style.zoom = 1;
+  for (let z = 1; z > .7 && Math.max(...[...cap.querySelectorAll('h1,p,label,button')].map(e => e.getBoundingClientRect().bottom)) > room;) cap.style.zoom = z -= .03;
+}
 function words() {
   const s = STEPS[S.step], cap = $('cap');
   const fill = () => {
     cap.innerHTML = `<h1>${s.title}${s.jp ? `<span lang="ja">${s.jp}</span>` : ''}</h1><div class="body">${s.body}</div>${s.view ? `<label id="view"><span>${s.view[0]}</span><input type="range" id="pos" min="0" max="1000" value="${S.view * 1000 | 0}" aria-label="Where you stand"><span>${s.view[1]}</span></label>` : ''}`;
-    cap.classList.remove('off');
+    cap.classList.remove('off'); if (!document.body.classList.contains('bare')) fit();
     const st = $('start'); if (st) st.onclick = () => go(1);
     const pos = $('pos'); if (pos) { pos.oninput = () => { hold(); S.view = pos.value / 1000; if (still) frame(0); }; pos.onpointerup = () => pos.blur(); }   // so the arrow keys go back to turning the steps
   };
@@ -799,7 +803,7 @@ function marks() {
   $('bBack').disabled = S.step === 0; $('bNext').disabled = S.step === STEPS.length - 1;
 }
 function play(on) { S.playing = on; $('bPlay').textContent = on ? 'Pause' : 'Play'; if (on && S.step === STEPS.length - 1) go(0); else if (on && S.step === 0) go(1); }
-const bare = () => { document.body.classList.toggle('bare'); resize(); };
+const bare = () => { document.body.classList.toggle('bare'); resize(); if (!document.body.classList.contains('bare')) fit(); };
 const full = () => { const d = document; try { d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
 $('bBack').onclick = () => go(S.step - 1); $('bNext').onclick = () => go(S.step + 1); $('bPlay').onclick = () => play(!S.playing); $('bBare').onclick = bare; $('bFull').onclick = full;
 addEventListener('keydown', e => {
@@ -827,8 +831,8 @@ function resize() {
   for (const k in pool) pool[k].w = 0;
   S.camFrom = null; if (S.cam) frame(0);
 }
-addEventListener('resize', resize);
-if (document.fonts) document.fonts.ready.then(() => { for (const k in pool) pool[k].w = 0; if (still) frame(0); });
+addEventListener('resize', () => { resize(); if ($('cap').firstChild && !document.body.classList.contains('bare')) fit(); });
+if (document.fonts) document.fonts.ready.then(() => { for (const k in pool) pool[k].w = 0; if ($('cap').firstChild) fit(); if (still) frame(0); });
 
 /* -------------------------------------------------------------------- run */
 let manual = false, last = 0;
