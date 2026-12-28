@@ -9,7 +9,7 @@ def bundle():
     html = (SOURCE / "index.html").read_text(encoding="utf-8")
     css = (SOURCE / "style.css").read_text(encoding="utf-8")
     html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>")
-    for name in ("thread", "score", "space", "fountain", "player"):
+    for name in ("thread", "score", "space", "sitting", "mind", "jewel", "fountain", "player"):
         code = (SOURCE / f"{name}.js").read_text(encoding="utf-8")
         html = html.replace(f'<script src="{name}.js"></script>', f"<script>{code}</script>")
     if 'src="' in html or 'rel="stylesheet"' in html:

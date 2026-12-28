@@ -16,7 +16,7 @@
   const speeds=[1,1.5,2,.5,.75];
   let index=0, elapsed=0, time=0, speed=0, angle=null;
   // "hold" maintains the current. Explicit Pause freezes even the water.
-  let mode='hold', clean=false, dirty=true, lastTime=null;
+  let mode='hold', resume='play', clean=false, dirty=true, lastTime=null;
   let travel=0;
   let width=0, height=0, ratio=1, hintTimer;
   const stops=[], chapters=[];
@@ -53,7 +53,8 @@
   function setMode(value) {
     mode=value;
     const moving=mode==='play'||mode==='step';
-    const label=moving?'Pause':index===last && elapsed>=cues[last].move?'Play again':'Play all';
+    const label=moving ? 'Pause' : index===last && elapsed>=cues[last].move
+      ? 'Play again' : mode==='pause' || elapsed<cues[index].move ? 'Resume' : 'Play all';
     describe($('play'),label,label+' (Space)');
     $('playGlyph').setAttribute('d',moving?'M6 4h4v16H6zM14 4h4v16h-4z':playPath);
     dirty=true;
@@ -79,16 +80,22 @@
       else btn.removeAttribute('aria-current');
       btn.classList.toggle('past',i<index);
     }));
-    $('tilt').hidden=cue.id!=='perspective';
-    stage.classList.toggle('room',cue.id==='perspective');
+    const tilt=cue.id==='perspective';
+    const timeline=['hell','heaven','trap','suffering','zazen'].includes(cue.id);
+    $('tilt').hidden=!tilt && !timeline;
+    $('axisName').textContent=tilt?'Tilt':'Time';
+    $('axis').max=tilt?90:cue.move;
+    $('axis').setAttribute('aria-label',tilt?'Viewing angle in degrees':'Seconds into this step');
+    stage.classList.toggle('room',tilt || timeline);
   }
   function go(i,how='step') {
     index=Math.max(0,Math.min(last,i));
     const {move}=cues[index];
     angle=null;
+    resume=how==='step'?'step':'play';
     elapsed=how==='hold'||(motion.matches && how==='step') ? move : 0;
     if(how==='step'&&elapsed===move) how='hold';
-    if(index===14 || index===16) travel=elapsed===move ? 2.7 : 0;
+    if(index===16) travel=elapsed===move ? 2.7 : 0;
     caption();
     setMode(how);
     lastTime=null;
@@ -98,6 +105,7 @@
   function toggle() {
     lastTime=null;
     if(mode==='play'||mode==='step') {
+      resume=mode;
       setMode('pause');
     } else if(index===last && elapsed>=cues[last].move) {
       go(0,'play');
@@ -105,15 +113,18 @@
       go(index+1,'play');
     } else {
       angle=null;
-      setMode('play');
+      setMode(resume);
     }
   }
   function scrub() {
-    // Inverse smoothstep. Resuming the movement picks up at this exact view.
-    const v=+$('axis').value, u=v/Number($('axis').max);
-    elapsed=cues[index].move*(.5-Math.sin(Math.asin(1-2*u)/3));
-    angle=v;
-    travel=motion.matches ? 2.7 : 0;
+    const v=+$('axis').value;
+    if(mode==='step' || mode==='play')resume=mode;
+    if(cues[index].id==='perspective') {
+      // Invert smoothstep so playback resumes at this exact view.
+      elapsed=cues[index].move*(.5-Math.sin(Math.asin(1-2*v/90)/3));
+      angle=v;
+      travel=motion.matches ? 2.7 : 0;
+    } else elapsed=v;
     setMode('hold');
   }
   function hint(text) {
@@ -180,8 +191,11 @@
     const shown=Lesson.textAt(s);
     if($('line').textContent!==shown)$('line').textContent=shown;
     if(!$('tilt').hidden) {
-      $('axis').value=s.angle;
-      $('angle').textContent=Math.round(s.angle)+'°';
+      const tilt=cues[index].id==='perspective';
+      $('axis').value=tilt?s.angle:s.at;
+      const value=tilt?Math.round(s.angle)+'°':s.at.toFixed(1)+'s';
+      $('angle').textContent=value;
+      $('axis').setAttribute('aria-valuetext',value);
     }
     // Keep following the same drop while a teacher holds a single view.
     if(s.mark) s.travel=travel;

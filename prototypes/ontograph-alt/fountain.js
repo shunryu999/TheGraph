@@ -10,6 +10,12 @@ const Fountain = (() => {
   const shades=['#ff3040','#ff562d','#ff741e','#ff8620','#ff9521',
     '#ffd12d','#bded44','#6ced57','#23ed86','#29e8a6','#34e4d6','#41d9fa','#4bcaff'];
   const tau=2*Math.PI;
+  function patina(hex,k) {
+    if(!k)return hex;
+    const rgb=parseInt(hex.slice(1),16);
+    const target=[169,86,39];
+    return 'rgb('+target.map((v,i)=>Math.round(mix((rgb>>(16-8*i))&255,v,k*.63))).join(',')+')';
+  }
   const serif='"Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif';
   const jp='"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif';
   // Fixed seeds keep droplets attached to the current on redraw and resize.
@@ -61,6 +67,7 @@ const Fountain = (() => {
       p.nx=-dy*inv; p.ny=dx*inv;
       p.f=f; p.near=nearness;
       p.color=Math.round(p.phase*4);
+      p.stain=Math.round(12*p.strain)/12;
       p.rad=unit*spread*narrow*s.flow;
       p.a=Math.sin(3.3*f+.73*Math.cos(4*u-travel));
       p.b=Math.cos(6.31*f+.68*Math.sin(2*f-.74*travel));
@@ -87,13 +94,11 @@ const Fountain = (() => {
     c.lineCap='round';
     c.lineJoin='round';
     const bright='#fff9e8';
-    // Split for the moment of rupture. Keep the break in every strand.
     function stroke(lo,hi,color,width,alpha,style,j=0) {
       let down=false;
       c.beginPath();
       for(let i=lo;i<=hi;i++) {
         const p=path[i];
-        if (p.gap) {down=false; continue;}
         let n=0;
         if (style) {
           const wave=Math.sin((1.32+.095*j)*p.f+j*3.04+s.time*(.2+.04*Math.sin(j)));
@@ -116,12 +121,12 @@ const Fountain = (() => {
     let lo=start;
     while(lo<end){
       let hi=lo+1;
-      while(hi<end && path[hi].color===path[lo].color &&
+      while(hi<end && path[hi].color===path[lo].color && path[hi].stain===path[lo].stain &&
           (path[hi].id>=4)===(path[lo].id>=4))hi++;
-      const p=path[lo], folded=p.id>=4, shade=shades[p.color];
+      const p=path[lo], folded=p.id>=4, shade=patina(shades[p.color],p.stain);
       const amp=folded ? .50-.26*s.knot : 1;
       const spread=folded ? .65 : 1;
-      const bright=folded && dense?'#ce66a4':shade;
+      const bright=folded && dense?'#ed483b':shade;
       c.lineCap='butt';
       if(!folded || !dense) {
         stroke(lo,hi,shade,32*spread,.043*amp,0);
@@ -182,7 +187,7 @@ const Fountain = (() => {
       for(let i=start+1;i<=end;i++){
         const p=path[i],a=path[i-1];
         const band=Math.floor(4.99*clamp((.35+.65*p.near)*p.shine));
-        if(band!==j || p.gap || a.gap || (dense && p.id>=4))continue;
+        if(band!==j || (dense && p.id>=4))continue;
         if(last!==i-1)c.moveTo(a.x,a.y);
         c.lineTo(p.x,p.y);
         last=i;
@@ -201,7 +206,7 @@ const Fountain = (() => {
     if(s.angle>78) {
       const k=ease((s.angle-78)/12);
       for(let i=1;i<4;i++){
-        const seam=i%2?g.inEnd+i*g.resolution:g.outStart-i*g.resolution;
+        const seam=i%2?g.outStart-i*g.resolution:g.inEnd+i*g.resolution;
         const index=seam+Math.round(.053*g.resolution);
         const span=Math.ceil(g.resolution*.115);
         const lo=index-span, hi=index+span;
@@ -216,24 +221,9 @@ const Fountain = (() => {
         stroke(lo,hi,bright,1.24,.84*k,0);
       }
     }
-    if (s.pull>0 || s.trace<1) {
-      c.fillStyle=gold;
-      c.globalAlpha=s.thread;
-      c.beginPath();
-      for(let i=start;i<=end;i++){
-        if(!path[i].gap && (path[i-1]?.gap || path[i+1]?.gap || (i===end && s.trace<1))) {
-          disc(c,path[i].x,path[i].y,(3+2*s.pull)*unit);
-          if(s.pull>0){
-            const p=path[i],sign=path[i-1]?.gap?1:-1;
-            for(let j=0;j<21;j++){
-              const q=(s.time*.63+j*.37)%1;
-              const length=(10+24*q)*unit*s.pull;
-              disc(c,p.x+length*Math.sin(2.4*j)*.74,p.y+sign*length*(.6+.57*Math.cos(j)),(.42+1.18*(1-q))*unit);
-            }
-          }
-        }
-      }
-      c.fill();
+    if(s.trace<1) {
+      c.fillStyle=gold;c.globalAlpha=s.thread;
+      c.beginPath();disc(c,path[end].x,path[end].y,3*unit);c.fill();
     }
     c.restore();
   }
@@ -247,7 +237,6 @@ const Fountain = (() => {
       else r=mid;
     }
     const p=path[l], q=path[r];
-    if(p.gap || q.gap) return null;
     const u=clamp((at-p.l)/(q.l-p.l||1));
     return {x:mix(p.x,q.x,u),y:mix(p.y,q.y,u),
       nx:mix(p.nx,q.nx,u),ny:mix(p.ny,q.ny,u),
@@ -323,19 +312,19 @@ const Fountain = (() => {
     c.textBaseline='middle';
     if(s.letter>0) {
       c.globalAlpha=s.letter;
-      c.font=Math.round(factor*.094)+'px '+jp;
+      c.font=Math.round(factor*.064)+'px '+jp;
       c.fillText('心',cx,cy);
-      const size=Math.max(9,Math.min(factor*.034,h*.042));
+      const size=Math.max(9,Math.min(factor*.026,h*.042));
       c.font=Math.round(size)+'px '+jp;
       ['天道','人間道','修羅道','地獄道','餓鬼道','畜生道'].forEach((realm,i)=>{
-        const a=tau*i/6, r=factor*.159;
+        const a=tau*i/6, r=factor*.116;
         c.fillText(realm,cx+r*Math.sin(a),cy-r*Math.cos(a));
       });
     }
     if(s.object>0) {
       c.globalAlpha=s.object;
       c.beginPath();
-      disc(c,cx,cy,.054*factor);
+      disc(c,cx,cy,.045*factor);
       c.fillStyle=red;
       c.fill();
       c.strokeStyle=gold;
@@ -344,8 +333,8 @@ const Fountain = (() => {
     }
     if(s.words>0) {
       c.globalAlpha=s.words;
-      c.font=Math.round(factor*.096)+'px '+jp;
-      ['解脱','心身脱落','放下着'].forEach((v,i)=>c.fillText(v,cx,cy+(i-1)*factor*.17));
+      c.font=Math.round(factor*.071)+'px '+jp;
+      ['解脱','心身脱落','放下着'].forEach((v,i)=>c.fillText(v,cx,cy+(i-1)*factor*.117));
     }
     if(s.labels>0) {
       const side=ease((s.angle-76)/13),front=1-ease(s.angle/12);
@@ -353,19 +342,19 @@ const Fountain = (() => {
       c.fillStyle=ink;
       c.strokeStyle='#ABA699';
       c.lineWidth=.7*fs;
-      c.textAlign='left';
+      c.textAlign=side?'right':'left';
       c.font=Math.round(17*fs)+'px '+serif;
       ['Energy','Matter','Life','Mind'].forEach((name,i)=>{
         const offset=[-.19,-.079,.058,.188][i];
         const u=.5+(s.angle>45?0:(i%2?offset:-offset));
         const j=Math.round(resolution*(i+u));
-        const p=path[i%2?inEnd+j:g.outStart-j];
+        const p=path[Boolean(i%2)!==Boolean(side)?inEnd+j:g.outStart-j];
         c.strokeStyle=lights[i];c.fillStyle=lights[i];
-        const x=Math.min(w-69*fs,cx+factor*1.39);
+        const x=side ? Math.max(62*fs,cx-factor*1.32) : Math.min(w-69*fs,cx+factor*1.39);
         const y=s.angle>45?p.y:cy+factor*(i*.355-.625);
         c.beginPath();
-        c.moveTo(p.x+6*fs,p.y);
-        c.lineTo(x-9*fs,y);
+        c.moveTo(p.x+(side?-6:6)*fs,p.y);
+        c.lineTo(x+(side?9:-9)*fs,y);
         c.stroke();
         c.fillText(name,x,y);
       });
@@ -375,9 +364,19 @@ const Fountain = (() => {
   function paint(c,s,w,h,quality=true) {
     Space.paint(c,s,w,h);
     if(!s.thread || !s.trace)return;
-    const g=geometry(s,w,h,quality);
-    stream(c,g,s,quality);
-    beads(c,g,s,quality);
+    // At high magnification the four original folds are outside
+    // the viewport. Skip their spray while travelling inside the jewel.
+    const blue=Math.min(h*.377,w*.404)*s.zoom*Thread.radius(3);
+    const far=s.heaven!==null && blue>.52*Math.hypot(w,h)+48;
+    const g=far ? Thread.screen(Thread.build(s,24),s,w,h) : geometry(s,w,h,quality);
+    if(far)g.unit=Math.max(.62,Math.min(2.75,h/552,w/660));
+    if(!far){
+      stream(c,g,s,quality);
+      beads(c,g,s,quality);
+    }
+    if(s.seat)Sitting.draw(c,g,s);
+    Mind.draw(c,s,g);
+    if(s.heaven!==null)Jewel.draw(c,s,g,w,h);
     writing(c,g,s,w,h);
   }
   return {paint};

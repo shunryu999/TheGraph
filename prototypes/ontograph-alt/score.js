@@ -1,10 +1,10 @@
-// Each cue has a movement in seconds, a still interval, and a reading for
-// the teacher. The fountain continues to run while a completed cue is held.
+// Times are in seconds. A single-step advance plays the movement and
+// holds the pose. On continuous play the hold gives the teacher a pause.
 const Lesson = (() => {
   'use strict';
-  const {clamp,ease} = Thread;
-  const cues = [];
-  function cue(id, move, hold, title, line, note) {
+  const {clamp,ease,mix}=Thread;
+  const cues=[];
+  function cue(id,move,hold,title,line,note) {
     cues.push({id,move,hold,title,line,note});
   }
   cue('involution',0,4.5,'Involution',
@@ -13,167 +13,186 @@ const Lesson = (() => {
   cue('energy',6.6,2.6,'Energy',
     'Out of nothing, a thread appears.',
     'Where did it begin? Where does it end? The edges of this picture mark the limit of what we can see. Both ends of the thread run beyond them.');
-  cue('matter',4.3,2.7,'Matter',
+  cue('matter',5.5,2.6,'Matter',
     'Energy folds back on itself. Matter takes form.',
-    'Watch the bend at the top of the red loop. Where did the second loop come from?');
-  cue('life',4.3,2.7,'Life',
+    'Watch the bend at the top of the red loop. Where did the second loop come from? Can you still see Energy at the edges?');
+  cue('life',5.5,2.6,'Life',
     'Matter folds again. Something lives.',
-    'Pick out the boundary between living and nonliving matter. Follow that boundary with your finger. Where does it take you?');
-  cue('mind',4.3,3.2,'Mind',
+    'Pick out the boundary between living and nonliving matter. Follow it with your finger. Where does it take you?');
+  cue('mind',6,3,'Mind',
     'Life folds into mind. Now someone is looking.',
     'Can you find the one looking at this picture anywhere in the picture?');
-  cue('recursion',6.2,4,'Mind sees Mind',
-    'Your mind holds another mind’s picture of the universe.',
-    'Everything we perceive, including this drawing of the levels, appears at the level of Mind. So the drawing you see already contains the conditions for another drawing. Shall we start again?');
-  cue('realms',5,4,'The six realms　六道輪廻',
-    'A mind can make a heaven. It can make a hell.',
-    'At the center is 心, heart-mind. The six lobes suggest the realms of gods, asuras, humans, animals, hungry ghosts and hell beings. Think of a single room. How many of these worlds could we live in there?');
-  cue('suffering',8.4,3.5,'Suffering',
-    'A knot in Mind sends a tremor through the whole.',
-    'A world of my own making can come to feel like the only world there is. Watch the blue loop. How far does its disturbance travel?');
-  cue('breaking',2.7,2.7,'The breaking point',
-    'Wound tightly enough, the thread can snap.',
-    'This is one possible outcome. Now go back a moment, to when we are still caught in the knot.');
+  cue('present',6,3,'Ontographic Present',
+    'All four folds are here, now.',
+    'Let the whole drawing come back into view. Are Energy, Matter, Life and Mind four successive events, or are they here together?');
+  cue('inheritance',4.8,6.2,'Your inheritance',
+    'This is your inheritance, your fortunate birth as a human, your Buddha Nature, a flower bud.',
+    'The red thread crosses at the base of the spine. The open blue circle surrounds the head. See how the whole drawing fits this one person sitting here.');
+  cue('bubbles',9,4,'Within Mind',
+    'The process of involution doesn’t stop.',
+    'Watch a bubble emerge from the rim of Mind. Where does it go when it lets go? The drawing itself is already one mind’s picture appearing in another.');
+  cue('realms',4.6,4.8,'The Six Realms　六道輪廻',
+    'The process continues, and it can be heaven, or it can be hell.',
+    'At the center is 心, heart-mind. Around it are the realms of gods, asuras, humans, animals, hungry ghosts and hell beings. How many of these worlds could we live in together in this room?');
+  cue('hell',27,2.5,'A Tour of Hell',
+    '…and even get out of control.',
+    'Follow the red loop. At first it is one bubble among many. Then it takes up most of the room. From inside it, can we remember the blue loop that held it? Watch what starts inside the next enclosure.');
+  cue('heaven',37,3,'A Tour of Heaven',
+    'Now a tour of heaven.',
+    'Return to the whole first. The square has the weight of polished granite. The triangle catches the light like gold. The jewel seems to offer a place to rest. How far in would we have to go to reach its center?');
+  cue('trap',11.5,2.5,'The god realm',
+    'The god realm is a trap. A false certainty, an illusory permanence. Not a home.',
+    'Allow the jewel to keep its brilliance. Stay still for a moment, then feel the distance open up. Is anything inside it permanent?');
+  cue('suffering',27,3.2,'Suffering',
+    'A tremor in Mind travels through the whole.',
+    'Wait for all four folds to come back into view. Watch the blue loop first. Let your eye travel outward to Life, then Matter, then Energy. Notice when each color begins to cloud.');
   cue('finding',3,5,'Finding ourselves',
     'If we’re lucky, we find ourselves tangled up. If we’re unlucky, we never find ourselves.',
     'Here I am, bound up in my own thread. I have just noticed it, and I have no idea what to do. What now?');
   cue('meditation',5.8,4,'Meditation',
     'Take an image as your object. A whole world grows around it.',
     'By meditation here I mean taking an object, perhaps an image or a god, and involving myself with it. What happens if I try to solve my predicament by forming one more universe?');
-  cue('zazen',19.5,3.5,'Zazen',
+  cue('zazen',28,3.4,'Zazen',
     'Zazen is not meditation. With each breath, the thread unwinds.',
-    'Here the direction reverses. There is no new object to take up. Allow three breaths of silence. On each outbreath, watch the loosened thread settle. What is left?');
-  cue('release',2.6,5.4,'Letting go',
-    'If body and mind drop away, how can the whole still be here?',
-    '解脱, liberation. 心身脱落, body and mind dropping away. 放下着, put it down. What looks like dissolution can also be complete reconciliation with the limitless whole. How can that be?');
-  cue('remains',3.4,3.6,'What remains?',
-    'Energy, matter, life, mind. All four are still here.',
-    'Let the four colors return to full strength. Can you point to anything that had to be destroyed for the knot to loosen?');
-  cue('current',2.4,8.6,'The current',
-    'Follow a single drop. Where does one world end and the next begin?',
-    'Start with the light coming from the lower right. Let your eye follow it through the crossings. Which parts of the drawing are you sure touch?');
-  cue('practice',2.6,5,'Practice　修行',
-    'Where would we have to stand to see our own situation differently?',
-    'We may feel like little minds inside frail bodies inside a dangerous universe. Could we also be the entirety, folded comfortably upon itself? The way to take up that position is 修行, practice.');
-  cue('perspective',11.5,12.8,'One thread',
-    'Down to Mind. Back through Life, Matter and Energy. One continuous thread.',
-    'At 90°, follow the light from the upper right through red, orange, green and blue. Mind is the deepest turn. Follow it back up through green, orange and red to the upper right. Where did it ever leave the whole? Drag the tilt control to look again.');
+    'Allow three breaths of silence. 解脱, liberation. 心身脱落, body and mind dropping away. 放下着, put it down. All four folds remain. What if we could see the whole from another position? The way to take up that position is 修行, practice.');
+  cue('perspective',12.5,13,'One thread',
+    'Up to Mind, then back through Life, Matter and Energy.',
+    'Let the top of the drawing come toward you. The lower crossings fall away. At 90°, Mind is at the top. Follow the drop up from Energy, around the blue bend, and back down. Drag Tilt to look again.');
   cue('whole',5.2,4.2,'The whole',
     'What if each of us is the universe, folded comfortably upon itself?',
-    'Look again at the space between the turns. What, if anything, separates the one looking from the world being looked at?');
+    'Look again at the space between the turns. What separates the one looking from the world being looked at?');
   cue('mirror',3.9,4.5,'Polishing the mirror',
     'Zen shifts our perspective. Buddhist practice tends to the folds of our own lives.',
     'There is a shift in how we see, and there is the everyday work of cleaning up our own Ontograph. What might polishing the mirror look like today?');
-  cue('sitting',8.5,6,'Just sitting　只管打坐',
+  cue('sitting',9.5,6,'Just sitting　只管打坐',
     'No craving for further involvement. No pushing away what arises.',
     'Let the fountain run. When a movement arises, it has room to pass. There is nothing to add and nothing to drive out.');
-  const groups = [[0,'Involution'],[5,'Worlds within Mind'],[10,'Unwinding'],[13,'Perspective'],[18,'Just sitting']];
+  const groups=[[0,'Involution'],[5,'Here and now'],[8,'The six realms'],[12,'Unwinding'],[16,'Perspective'],[18,'Just sitting']];
+  const focus=[1,1,1.441,2.018,3.79];
+  const lift=[0,0,.032,-.031,.055];
+  const interior=4.33;
+  const range=(time,a,b)=>ease((time-a)/(b-a));
 
+  // Both tours can be played backwards without swapping in another drawing.
+  function descend(s,age) {
+    const part=(a,b)=>range(age,a,b);
+    s.hell=age;
+    s.brood=1-part(0,1.6);
+    s.zoom=interior;
+    const a=part(9.4,13.7);
+    const b=.28*part(18,18.72)+.15*part(18.88,19.35)+.57*part(19.6,21.4);
+    s.zoom*=Math.pow(1/.55,a)*Math.pow(1/.46,b);
+    const shake=part(17.4,18)*(1-part(21.4,22.6))*.011+part(22,27)*.004;
+    s.focusX=-.106*a+.55*.093*b+shake*Math.sin(22*age);
+    s.focusY=.041*a-.55*.065*b+shake*Math.cos(19*age);
+  }
+  function ascend(s,age) {
+    const part=(a,b)=>range(age,a,b);
+    s.heaven=age;
+    s.stone=part(2.8,6.6);
+    s.gold=part(10,13.5);
+    s.gem=part(17.3,21.2);
+    s.spiral=part(22.5,29.4);
+    // Multiplicative travel gives a steady apparent camera speed at depth.
+    s.zoom=interior**part(0,3.9)*1.94**part(6.5,10.8)*2.33**part(13.8,18.7)*6.1**s.spiral;
+  }
   function evaluate(index,seconds,time,angle=null) {
-    const cue=cues[index];
-    const t=cue.move ? clamp(seconds/cue.move) : 1;
-    const part=(a,b)=>ease((t-a)/(b-a));
-    const m=ease(t);
-    const s={index,time,t,angle:0,zoom:1,folds:4,extra:0,petals:0,knot:0,pull:0,
-      object:0,flow:1,trace:1,thread:1,letter:0,words:0,mark:0,labels:0,ripple:0,breath:0};
-    switch(cue.id) {
+    const cue=cues[index], at=Math.min(cue.move,Math.max(0,seconds));
+    const t=cue.move?clamp(at/cue.move):1, m=ease(t);
+    const part=(a,b)=>range(at,a,b);
+    const s={index,time,t,at,angle:0,zoom:1,folds:4,extra:0,knot:0,ripple:0,
+      object:0,flow:1,trace:1,thread:1,letter:0,words:0,mark:0,labels:0,breath:0,
+      seat:0,bubbles:0,brood:0,hell:null,heaven:null,focusX:0,focusY:0};
+    switch(cue.id){
       case 'energy':
         s.folds=t<.12?4:1;
-        s.thread=t<.12 ? 1-part(0,.11) : 1;
-        s.trace=t<.12 ? 1 : clamp((t-.16)/.84);
+        s.thread=t<.12?1-part(0,.70):1;
+        s.trace=t<.12?1:clamp((t-.16)/.84);
         break;
       case 'matter': case 'life': case 'mind':
-        s.folds=index-1+m;
+        s.folds=index-1+part(.18,cue.move*.91);
+        s.zoom=mix(focus[index-1],focus[index],part(.5,cue.move));
+        s.lift=mix(lift[index-1],lift[index],part(.5,cue.move));
         break;
-      case 'recursion':
-        s.zoom=1+1.78*part(0,.85);
-        s.extra=4*part(.12,1);
+      case 'present': s.zoom=focus[4]**(1-m);s.lift=lift[4]*(1-m); break;
+      case 'inheritance': s.seat=m;s.zoom=1-.073*m;break;
+      case 'bubbles':
+        s.seat=1-part(0,2.2);
+        s.zoom=(1-.073*s.seat)*interior**part(.6,5.6);
+        s.bubbles=part(3.7,5.5);
         break;
       case 'realms':
-        s.zoom=2.78+.4*m;
-        s.extra=4-3*part(0,.61);
-        s.petals=part(.42,1);
-        s.letter=part(.57,1);
+        s.zoom=interior;
+        s.bubbles=1-part(0,1.65);
+        s.brood=part(.4,3.8);
+        s.letter=part(2.1,4.6);
         break;
-      case 'suffering':
-        s.zoom=3.18-2.38*part(.08,.90);
-        s.extra=1+8*part(.09,.93);
-        s.letter=1-part(0,.23);
-        s.petals=1-part(.01,.40);
-        s.knot=part(.04,.60);
-        s.ripple=part(.05,.94);
+      case 'hell':
+        s.letter=1-part(0,1.3);
+        descend(s,at);
         break;
-      case 'breaking': case 'finding':
+      case 'heaven':
+        if(at<5.4) {
+          descend(s,27*(1-part(0,5.4)));
+          s.brood=0;
+          s.zoom=1+(s.zoom-1)*(1-part(3.1,5.4));
+        } else ascend(s,Math.max(0,at-7));
+        break;
+      case 'trap': ascend(s,30-8.1*part(3.5,11.5)); break;
+      case 'suffering': {
+        ascend(s,21.9*(1-part(0,7)));
+        if(at>=7)s.heaven=null;
+        s.red=part(8.6,11.4)*(1-part(18,23));
+        s.knot=part(10,14);
+        s.ripple=clamp((at-10)/17);
+        s.zoom*=1-.20*part(12,27);
+        s.extra=9*part(13,26);
+        break;
+      }
+      case 'finding': case 'meditation':
         s.zoom=.8;
         s.extra=9;
         s.knot=s.ripple=1;
-        s.pull=cue.id==='breaking' ? part(.46,.58) : 1-part(.2,.72);
-        break;
-      case 'meditation':
-        s.zoom=.8;
-        s.extra=9+4*part(.25,1);
-        s.knot=s.ripple=1;
-        s.object=part(0,.38);
+        if(cue.id==='meditation'){
+          s.extra+=4*part(1.4,5.8);
+          s.object=part(0,2.2);
+        }
         break;
       case 'zazen': {
-        // Three 6.5-second breaths. Expansion fills the first two fifths.
-        // Only the longer release pays out the knot and restores symmetry.
-        const cycle=3*t, count=Math.floor(cycle), u=cycle-count;
-        const out=ease((u-.4)/.60);
-        const settled=(count+out)/3;
+        const cycle=Math.min(3,at/6.5), count=Math.floor(cycle), u=cycle-count;
+        const out=ease((u-.4)/.60), settled=(count+out)/3;
         s.breath=ease(u/.4)-out;
         s.zoom=.8+.2*settled+.049*s.breath;
         s.extra=13*(1-settled)**1.43;
         s.knot=1-settled;
         s.ripple=1;
-        s.object=1-part(0,.23);
-        s.flow=1-.37*settled+.12*s.breath;
+        s.object=1-part(0,4.4);
+        s.flow=1-.37*settled+.12*s.breath+.37*part(24,28);
+        s.words=part(19.5,21)*(1-part(23.7,25.4));
+        s.labels=part(25.4,28);
         break;
       }
-      case 'release':
-        s.flow=.63;
-        s.words=m;
-        break;
-      case 'remains':
-        s.flow=.63+.37*m;
-        s.words=1-part(0,.55);
-        break;
-      case 'current':
-        s.mark=part(0,.4);
-        break;
-      case 'practice':
-        s.mark=1-m;
-        s.labels=m;
-        break;
       case 'perspective':
-        s.angle=90*m;
-        s.labels=1;
-        s.mark=part(.968,1);
-        break;
+        s.angle=90*m;s.labels=1;s.mark=part(12.1,12.5); break;
       case 'whole':
-        s.angle=90-10*m;
-        s.labels=1-part(.02,.47);
-        s.mark=1-part(.25,1);
-        break;
-      case 'mirror':
-        s.angle=80+10*m;
-        s.flow=1-.27*m;
-        break;
-      case 'sitting':
-        s.angle=90*(1-m);
-        s.flow=.73+.63*m;
-        break;
+        s.angle=90-10*m;s.labels=1-part(.1,2.45);s.mark=1-part(1.3,5.2); break;
+      case 'mirror': s.angle=80+10*m;s.flow=1-.27*m;break;
+      case 'sitting': s.angle=90*(1-m);s.flow=.73+.63*m;break;
     }
-    if(angle!==null) {
+    if(angle!==null && cue.id==='perspective') {
       s.angle=angle;
       s.labels=1;
       s.mark=ease((angle-68)/20);
     }
     return s;
   }
-  // Pose the question before the image supplies an answer.
   function textAt(s) {
-    if(s.index===16 && s.angle<87)return 'As the thread tips forward, watch each crossing.';
+    const id=cues[s.index].id;
+    if(id==='hell' && s.at>10.6)return 'Without help, this can go on for a long time.';
+    if(id==='suffering' && s.at<8.6)return 'Back to the Ontographic Present.';
+    if(id==='zazen' && s.at>=24.5)return '修行　Where would we have to stand to see this differently?';
+    if(id==='zazen' && s.at>=19.5)return 'Body and mind drop away. All four folds remain.';
+    if(id==='perspective' && s.angle<87)return 'The upper crossings come toward you. The lower ones recede.';
     return cues[s.index].line;
   }
   return {cues,groups,evaluate,textAt};

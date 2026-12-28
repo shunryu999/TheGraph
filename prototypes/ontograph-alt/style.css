@@ -72,10 +72,10 @@ h1 [lang=ja] {font-size:.57em;vertical-align:.14em;letter-spacing:.14em;color:va
   position:absolute;z-index:2;right:var(--edge);
   bottom:calc(var(--foot) + var(--cap) + 20px + env(safe-area-inset-bottom));
   display:flex;align-items:center;gap:12px;font:13px var(--sans);
-  color:var(--dim);padding:0 12px;background:var(--ground);border-radius:6px;
+  color:var(--dim);padding:0 12px;background:#04081dd4;border-radius:6px;
 }
 #axis {width:clamp(100px,10vw,210px);accent-color:var(--accent);height:42px;margin:0;cursor:ew-resize}
-#angle {font:12px var(--mono);min-width:4ch;color:var(--ink)}
+#angle {font:12px var(--mono);min-width:5ch;color:var(--ink)}
 footer {grid-row:4;gap:clamp(20px,2.9vw,55px);padding-bottom:2.1vh;color:var(--dim)}
 .transport {gap:10px;margin-left:-10px;color:var(--ink)}
 .transport svg {width:24px;height:24px;stroke-width:1.7}

@@ -109,8 +109,13 @@ const Space = (() => {
       }
     }
     grid(c,w,h,t,mood);
+    const depth=Thread.ease((s.zoom-2.4)/2.7);
+    if(depth){
+      c.fillStyle='#020316';
+      c.globalAlpha=.82*depth;c.fillRect(0,0,w,h);
+    }
     const inset=Thread.clamp((w/h-1.06)/1.14);
-    const f=.5+.5*inset, op=mood*(.57+.33*inset);
+    const f=.5+.5*inset, op=mood*(1-depth)*(.57+.33*inset);
     for(const side of [-1,1]) {
       const x=w*(.5+side*(.436-.077*inset));
       const y=h*(.351+.038*Math.sin(.31*t));
