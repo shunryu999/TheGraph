@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#03040e">
+  <meta name="description" content="An animated Ontograph. Follow one thread from energy to mind, through entanglement and zazen, and turn it through ninety degrees.">
+  <title>Ontograph-Alt · Involution</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="player" aria-label="Ontograph-Alt">
+    <header>
+      <button id="home" aria-label="Ontograph-Alt, return to opening" title="Return to opening (Home)">
+        <svg viewBox="0 0 48 42" aria-hidden="true" class="mark">
+          <g fill="none" stroke-width="1.6">
+            <path stroke="#ff6269" d="M1 40Q24 37 32 32a16 16 0 1 0-16 0Q24 37 47 40"/>
+            <circle cx="24" cy="18" r="12" stroke="#ffae57"/>
+            <circle cx="24" cy="18" r="8" stroke="#50f2a6"/>
+            <circle cx="24" cy="18" r="4" stroke="#75dfff"/>
+          </g>
+        </svg>
+        <span>Ontograph</span><small>Alt</small>
+      </button>
+      <nav aria-label="Presentation tools">
+        <button id="chapters" aria-haspopup="dialog" aria-label="Chapters" title="Chapters (C)">
+          <svg viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.25M3 12h.25M3 19h.25"/></svg>
+          <span>Chapters</span>
+        </button>
+        <button id="notes" aria-haspopup="dialog" aria-label="Teaching notes" title="Teaching notes (N)">
+          <svg viewBox="0 0 24 24"><path d="M12 6Q9 3 2 4.5v14Q9 17 12 20Q15 17 22 18.5v-14Q15 3 12 6v14"/></svg>
+          <span>Notes</span>
+        </button>
+        <i class="divider"></i>
+        <button id="focusMode" aria-label="Show only the thread" title="Hide text and controls (H)">
+          <svg viewBox="0 0 24 24"><path d="M1.8 12Q12 -4 22.2 12Q12 28 1.8 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+        </button>
+        <button id="fullscreen" aria-label="Enter fullscreen" title="Fullscreen (F)">
+          <svg viewBox="0 0 24 24"><path id="corners" d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <section class="stage" id="stage" aria-label="Animation">
+      <canvas id="thread" role="img" aria-label="The Ontograph, a single flowing line in four folds"></canvas>
+    </section>
+
+    <section id="caption" aria-live="polite" aria-atomic="true">
+      <h1 id="title">Involution</h1>
+      <p id="line">Energy folds into matter, matter into life, life into mind.</p>
+    </section>
+    <label id="tilt" hidden>
+      <span id="axisName">Tilt</span>
+      <input id="axis" type="range" min="0" max="90" step="0.1" value="0" aria-label="Viewing angle in degrees">
+      <output id="angle" for="axis">0°</output>
+    </label>
+
+    <footer aria-label="Playback">
+      <div class="transport">
+        <button id="prev" aria-label="Previous step" title="Previous step (←)">
+          <svg viewBox="0 0 24 24"><path d="M15.5 5 8.5 12l7 7"/></svg>
+        </button>
+        <button id="play" aria-label="Play all" title="Play all (Space)">
+          <svg viewBox="0 0 24 24" class="solid"><path id="playGlyph" d="M7 4.7Q7 3.1 8.5 4L21 11Q22.6 12 21 13L8.5 20Q7 20.9 7 19.3Z"/></svg>
+        </button>
+        <button id="next" aria-label="Next step" title="Play next step (→)">
+          <svg viewBox="0 0 24 24"><path d="m8.5 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div id="track" role="group" aria-label="Choose a step">
+        <div id="progress"></div>
+        <div id="stops"></div>
+      </div>
+      <div class="options">
+        <span id="counter"><b id="number">01</b><span>/</span><span id="count">20</span></span>
+        <i class="divider"></i>
+        <button id="replay" aria-label="Replay step" title="Replay step (R)">
+          <svg viewBox="0 0 24 24"><path d="M3.4 10a8.6 8.6 0 1 1 1 6.5M3 4v6h6"/></svg>
+        </button>
+        <button id="speed" aria-label="Playback speed, 1×" title="Change playback speed">1×</button>
+      </div>
+    </footer>
+    <button id="restore" hidden>Show controls</button>
+    <div id="hint" role="status"></div>
+  </main>
+
+  <dialog id="drawer" aria-labelledby="drawerTitle">
+    <div class="head">
+      <h2 id="drawerTitle">Chapters</h2>
+      <button id="close" aria-label="Close" autofocus>
+        <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg>
+      </button>
+    </div>
+    <div class="scroll">
+      <div id="sequence"></div>
+      <article id="reading" hidden>
+        <div id="readNum"></div>
+        <h3 id="readTitle"></h3>
+        <p id="readNote"></p>
+        <h4>Teaching with the Ontograph</h4>
+        <p>Use the right arrow to play one movement and hold its shape. Choose Play for the entire sequence. Drag Time to revisit a moment within a long step. On Step 17, drag Tilt to change your viewing angle. Follow the gold drop up to Mind and back down.</p>
+        <dl>
+          <dt>← &nbsp; →</dt><dd>Previous or next step</dd>
+          <dt>Space</dt><dd>Play or pause</dd>
+          <dt>R</dt><dd>Replay this step</dd>
+          <dt>H</dt><dd>Hide or show the interface</dd>
+          <dt>C &nbsp; N</dt><dd>Chapters or notes</dd>
+          <dt>F</dt><dd>Toggle fullscreen</dd>
+          <dt>Home</dt><dd>Return to opening</dd>
+        </dl>
+      </article>
+    </div>
+  </dialog>
+  <noscript>Enable JavaScript to play this animation.</noscript>
+  <script src="thread.js"></script>
+  <script src="score.js"></script>
+  <script src="space.js"></script>
+  <script src="sitting.js"></script>
+  <script src="mind.js"></script>
+  <script src="jewel.js"></script>
+  <script src="fountain.js"></script>
+  <script src="player.js"></script>
+</body>
+</html>
