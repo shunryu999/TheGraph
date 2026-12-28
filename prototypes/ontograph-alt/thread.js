@@ -154,21 +154,16 @@ const Thread = (() => {
     };
   }
 
-  // Guide the two loose ends around the right edge. The body of
-  // the helix is untouched. The return rounds the foot of Energy first.
+  // Only the free leads bend. Give the two arms room on either side
+  // even in portrait. The current enters on the right and leaves on the left.
   function outlet(p,root,angle,span) {
     const u=p.reach, side=ease(angle/82);
     if(!side)return;
-    const back=p.arm<0;
-    const v=back ? Math.min(1,u/2.28) : 0;
-    const run=back ? Math.max(0,u-2.28) : u;
-    const curl=back ? -.79*Math.sin(Math.PI*v) : 0;
-    const climb=ease((run-.72)/5.30);
-    const reach=span+(back ? .65 : 0);
-    const x=curl+reach*(1-Math.exp(-run/reach))+Math.max(0,run-3.74)**2*.34;
-    const y=.33*(1-Math.exp(-1.04*u))+(back ? .44*ease(v) : 0)-4.78*climb;
-    p.x=mix(p.x,root.x+x,side);
-    p.y=mix(p.y,root.y+y,side)+(back ? Math.sin(Math.PI*side)*u*.85 : 0);
+    const climb=ease((u-.62)/5.18);
+    const x=span*(1-Math.exp(-u/span))+.089*Math.max(0,u-3.1)**2;
+    const y=.56*(1-Math.exp(-.92*u))-5.31*climb;
+    p.x=mix(p.x,root.x+p.arm*x,side);
+    p.y=mix(p.y,root.y+y,side);
   }
 
   function screen(model,state,w,h) {
@@ -182,14 +177,14 @@ const Thread = (() => {
     }
     const b=ease(state.angle/12), cap=ease((state.angle-37)/53);
     top=mix(-1.04,top,b);
-    bottom=mix(1.12,bottom,b)+.98*cap;
+    bottom=mix(1.12,bottom,b)+.63*cap;
     side=mix(1.02,side,b);
     const reserve=state.labels*clamp(2.25-1.65*w/h)*Math.min(62,w*.17);
     const factor=Math.min(mix(.815,.865,b)*h/(bottom-top),.413*(w-reserve)/side)*state.zoom;
     const span=1.86+clamp(w/h-.83)*1.53;
     for(let j=0;j<inEnd;j++)outlet(path[j],path[inEnd],state.angle,span);
     for(let j=outStart+1;j<path.length;j++)outlet(path[j],path[outStart],state.angle,span);
-    const cx=mix((w-reserve)*.5,w*.5-.31*factor,b)-state.focusX*radius(3)*factor;
+    const cx=mix((w-reserve)*.5,w*.5,b)-state.focusX*radius(3)*factor;
     const cy=h*mix(.449,.50,Math.max(b,ease((state.zoom-1)/.53)))
       -(factor/state.zoom)*mix((top+bottom)*.5,0,ease((state.zoom-1)/.60))
       +(state.lift||0)*Math.min(w,h)

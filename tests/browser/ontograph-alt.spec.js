@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const base = '/prototypes/ontograph-alt/';
 
-test('mirrored folds make a single double helix with two upper right leads', async ({ page }) => {
+test('mirrored folds make a single double helix with an upper right entry and upper left exit', async ({ page }) => {
   await page.goto(base);
   const result = await page.evaluate(() => {
     const sizes = [], widths = [], depths = [], phases = [];
@@ -40,8 +40,12 @@ test('mirrored folds make a single double helix with two upper right leads', asy
       mindAbove:side.path[join].y<side.path[inEnd].y,
       depthError:Math.max(...nodes.slice(inEnd,outStart+1).map((p,j)=>Math.abs(p.y-side.path[inEnd+j].d))),
       flowsLeft: front.path[0].x > 1280 && front.path.at(-1).x < 0,
-      parallel: [side.path[0],side.path.at(-1)].every(p => p.x > 1280 && p.y > 0 && p.y < 180)
-        && side.path.at(-1).y - side.path[0].y > 20,
+      through: [[1280,720],[1920,824],[375,475]].every(([w,h])=>{
+        const {path}=Thread.screen(model,{...state,angle:90},w,h);
+        const first=path.find(p=>p.x<=w),last=path.findLast(p=>p.x>=0);
+        return path[0].x>w && path.at(-1).x<0 && first.x>.9*w && last.x<.1*w &&
+          [first,last].every(p=>p.y>0 && p.y<h*.25);
+      }),
       crosses: Math.hypot(a.x - b.x, a.y - b.y) < 1e-9 && entry.z < exit.z,
     };
   });
@@ -51,7 +55,7 @@ test('mirrored folds make a single double helix with two upper right leads', asy
   expect(result.facing).toEqual([1,-1,1,-1]);
   expect(result.crosses).toBe(true);
   expect(result.flowsLeft).toBe(true);
-  expect(result.parallel).toBe(true);
+  expect(result.through).toBe(true);
   expect(result.mirrorError).toBeLessThan(1e-8);
   expect(result.phases).toEqual([0,1,2,3,3,2,1,0]);
   for (let i = 0; i < 4; i++) {
@@ -142,7 +146,7 @@ test('the two tours reverse through their own geometry before the tremor', async
     Mind.field(2,27);
     const heaven=[6,14,21,29,37].map(t=>at(11,t));
     return {
-      hell, balls:first.length, collisions:first.some(b=>b.impact>.14),
+      hell, crowded:first.length, collisions:first.some(b=>b.hit>.14),
       reversible:JSON.stringify(first)===JSON.stringify(Mind.field(2,24)),
       reset:heaven[0].zoom,
       stone:heaven[1].stone, gold:heaven[2].gold, gem:heaven[3].gem, spiral:heaven[4].spiral,
@@ -155,7 +159,8 @@ test('the two tours reverse through their own geometry before the tremor', async
   });
   expect(view.hell[0]).toBeLessThan(view.hell[1]);
   expect(view.hell[1]).toBeLessThan(view.hell[2]);
-  expect(view.balls).toBeGreaterThan(15);
+  expect(view.crowded).toBeGreaterThan(3);
+  expect(view.crowded).toBeLessThanOrEqual(7);
   expect(view.collisions && view.reversible).toBe(true);
   expect([view.reset,view.stone,view.gold,view.gem,view.spiral]).toEqual([1,1,1,1,1]);
   expect(view.pause).toBeCloseTo(0);
@@ -163,6 +168,56 @@ test('the two tours reverse through their own geometry before the tremor', async
   expect(view.continuity).toBeCloseTo(0);
   expect(view.present).toBe(1);
   expect(view.tremor).toBeGreaterThan(0);
+});
+
+test('a fold replaces a span of the parent and guides the current back onto that parent', async ({page}) => {
+  await page.goto(base);
+  const frames=await page.evaluate(()=>{
+    function at(step,seconds) {
+      const s=Lesson.evaluate(step-1,seconds,17);
+      const g=Thread.screen(Thread.build(s),s,1024,640);
+      const original=g.path.slice(), root=g.path[g.join];
+      const left=g.path[g.outStart],right=g.path[g.inEnd];
+      const radius=Thread.radius(3)*g.factor;
+      Mind.fold(g,s);
+      const current=new Set(g.path);
+      const phases=[],surface=new Set();
+      let continuous=true, levels=true;
+      for(let i=1;i<g.path.length;i++){
+        const p=g.path[i],q=g.path[i-1];
+        if(p.weight>.1 && p.skin)surface.add(p.skin);
+        const depth=(p.level||0)-(q.level||0);
+        if(depth)phases.push(p.level||0);
+        levels &&= Math.abs(depth)<=1;
+        if(!p.level && !q.level)continue;
+        const d=Math.hypot(p.x-q.x,p.y-q.y);
+        continuous &&= d<radius*.10 && Math.abs(p.l-q.l-d)<1e-5;
+      }
+      return {phases, surface:[...surface], continuous,levels,
+        replaced:original.filter(p=>!current.has(p)).length,
+        rootPresent:current.has(root),
+        leads:g.path[g.inEnd]===right && g.path[g.outStart]===left,
+        unchanged:original.length===g.path.length && original.every((p,i)=>p===g.path[i])};
+    }
+    return [[8,7],[10,4],[10,10],[10,19],[10,25],[11,11],[11,15],[11,20.8],
+      [11,28.5],[13,12],[13,18],[11,6],[13,8],[9,4.6]].map(([i,t])=>at(i,t));
+  });
+  for(const f of frames.slice(0,11)) {
+    expect(f.continuous && f.levels && f.leads).toBe(true);
+    expect(f.replaced).toBeGreaterThan(0);
+    expect(f.phases[0]).toBe(1);
+    expect(f.phases.at(-1)).toBe(0);
+  }
+  expect(frames[2].rootPresent).toBe(false);
+  expect(frames[3].phases).toEqual([1,2,1,0]);
+  expect(frames[4].phases).toContain(3);
+  expect(frames[5].surface).toEqual([]);
+  expect(frames[6].surface).toEqual([1]);
+  expect(frames[7].surface).toEqual([1,2]);
+  expect(frames[8].surface).toEqual([1,2,3]);
+  expect(frames[8].phases).toEqual([1,2,3,2,1,0]);
+  expect(frames[8].rootPresent).toBe(false);
+  expect(frames.slice(11).every(f=>f.unchanged)).toBe(true);
 });
 
 test('a teacher can scrub through the long steps and their timed captions', async ({ page }) => {

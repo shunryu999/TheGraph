@@ -1,9 +1,9 @@
 :root {
   color-scheme:dark;
-  --ground:#030410;
-  --ink:#fff6e9;
+  --ground:#03040e;
+  --ink:#fff3d9;
   --paper:#f3f8ff;
-  --accent:#76ceff;
+  --accent:#eac286;
   --dim:#abb9d6;
   --rule:#313951;
   --serif:"EB Garamond","Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman","Yu Mincho","Noto Serif CJK JP",serif;
@@ -42,8 +42,8 @@ header,footer {
 }
 header {grid-row:1}
 #home {gap:12px;line-height:1}
-#home span {font-size:clamp(24px,2vw,34px);letter-spacing:-.037em}
-#home small {font:500 10px var(--sans);letter-spacing:.19em;color:#75cfff;text-transform:uppercase;margin:-8px 0 0 -5px}
+#home span {font-size:clamp(24px,2vw,34px);letter-spacing:.01em}
+#home small {font:500 10px var(--sans);letter-spacing:.19em;color:var(--accent);text-transform:uppercase;margin:-8px 0 0 -5px}
 .mark {width:42px;height:auto}
 nav,.transport,.options {display:flex;align-items:center}
 nav {font:14px var(--sans);gap:clamp(13px,2.1vw,40px);color:#c3d0e7}
@@ -61,12 +61,20 @@ canvas {display:block;position:absolute;inset:0;width:100%;height:100%}
   padding-inline:var(--edge);z-index:1;pointer-events:none;
 }
 h1,h2,h3,p {margin:0;font-weight:400}
-h1 {text-shadow:0 0 30px #6286ff45;font-size:clamp(40px,min(6.4vh,5vw),86px);letter-spacing:-.03em;line-height:1.07;text-wrap:balance}
+#caption::before {
+  display:block;content:"";width:clamp(114px,12vw,256px);height:14px;
+  margin:0 auto clamp(6px,1.15vh,18px);
+  background:
+    radial-gradient(ellipse closest-side,#ffdf9e,#ffcb7444 46%,transparent) center / 20px 14px no-repeat,
+    linear-gradient(90deg,transparent,#eac286bf 38%,transparent 46% 54%,#eac286bf 62%,transparent) center / 100% 1px no-repeat,
+    linear-gradient(transparent,#ffe6a8,transparent) center / 1px 100% no-repeat;
+}
+h1 {text-shadow:0 0 30px #ffaa3626;font-size:clamp(38px,min(6vh,4.8vw),84px);letter-spacing:.033em;line-height:1.07;text-wrap:balance}
 [lang=ja] {font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;white-space:nowrap;font-weight:400}
 h1 [lang=ja] {font-size:.57em;vertical-align:.14em;letter-spacing:.14em;color:var(--dim);margin-left:1em}
 #line {
   font-size:clamp(18px,min(2.58vh,2vw),33px);line-height:1.32;
-  color:#c8d4ef;max-width:40em;margin:.5em auto 0;text-wrap:balance;letter-spacing:.002em;
+  color:#d3dcee;max-width:40em;margin:.44em auto 0;text-wrap:balance;letter-spacing:.012em;
 }
 #tilt {
   position:absolute;z-index:2;right:var(--edge);
@@ -161,7 +169,7 @@ dd {margin:0}
   nav button:not(:has(span)) {margin:0}
   nav span,.divider {display:none}
   header {padding-right:max(12px,env(safe-area-inset-right))}
-  h1 {font-size:clamp(34px,7.6vw,43px)}
+  h1 {font-size:clamp(30px,7.6vw,43px);letter-spacing:.005em}
   #line {font-size:clamp(17px,4.7vw,21px);max-width:28em}
   footer {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:42px auto;gap:0 10px;padding-bottom:16px}
   #track {grid-row:1;grid-column:1/-1}
@@ -184,9 +192,12 @@ dd {margin:0}
   #counter {font-size:12px}
   #home .mark {width:30px}
   #line {font-size:17px}
+  #caption::before {display:none}
+  h1 {font-size:clamp(26px,7.6vw,31px)}
 }
 @media(max-height:650px) and (min-width:701px), (max-height:530px) {
   :root {--top:48px;--foot:59px;--cap:92px;--edge:24px}
+  #caption::before {display:none}
   #player {min-height:320px}
   #home .mark {width:29px}
   #home span {font-size:21px}
@@ -202,7 +213,7 @@ dd {margin:0}
 @media(max-height:480px) {
   :root {--top:44px;--foot:49px;--cap:66px}
   h1 {font-size:25px}
-  #line {font-size:15px}
+  #line {font-size:15px;margin-top:.12em}
   #counter {display:none}
   nav span,.divider {display:none}
   nav {gap:4px}

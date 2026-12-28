@@ -37,6 +37,7 @@ const Fountain = (() => {
     const res = s.extra>2 ? 96 : quality ? 180 : 124;
     const model=Thread.build(s,res);
     const shape=Thread.screen(model,s,w,h);
+    Mind.fold(shape,s);
     const {path,inEnd,outStart}=shape;
     const unit=Math.max(.62, Math.min(2.75,Math.min(h/552,w/660)));
     const travel=s.time*.48;
@@ -68,7 +69,7 @@ const Fountain = (() => {
       p.f=f; p.near=nearness;
       p.color=Math.round(p.phase*4);
       p.stain=Math.round(12*p.strain)/12;
-      p.rad=unit*spread*narrow*s.flow;
+      p.rad=unit*spread*narrow*s.flow*(p.level ? .69+.36*p.heat-.52*(p.skin?p.weight:0) : 1);
       p.a=Math.sin(3.3*f+.73*Math.cos(4*u-travel));
       p.b=Math.cos(6.31*f+.68*Math.sin(2*f-.74*travel));
       p.c=Math.sin(1.8*f+.9*travel);
@@ -121,9 +122,9 @@ const Fountain = (() => {
     let lo=start;
     while(lo<end){
       let hi=lo+1;
-      while(hi<end && path[hi].color===path[lo].color && path[hi].stain===path[lo].stain &&
+      while(hi<end && path[hi].hue===path[lo].hue && path[hi].color===path[lo].color && path[hi].stain===path[lo].stain &&
           (path[hi].id>=4)===(path[lo].id>=4))hi++;
-      const p=path[lo], folded=p.id>=4, shade=patina(shades[p.color],p.stain);
+      const p=path[lo], folded=p.id>=4, shade=patina(p.hue||shades[p.color],p.stain);
       const amp=folded ? .50-.26*s.knot : 1;
       const spread=folded ? .65 : 1;
       const bright=folded && dense?'#ed483b':shade;
@@ -133,7 +134,7 @@ const Fountain = (() => {
         stroke(lo,hi,shade,20*spread,.092*amp,0);
         stroke(lo,hi,shade,12*spread,.16*amp,0);
       }
-      const count=folded?4:quality?14:10;
+      const count=folded?4:p.level?7:quality?14:10;
       for(let j=0;j<count;j++) {
         const a=j/count;
         stroke(lo,hi,j%5===0 ? gold:bright,.52+.36*(j%3),.084+.13*a,12-7*a,j+6);
@@ -342,7 +343,7 @@ const Fountain = (() => {
       c.fillStyle=ink;
       c.strokeStyle='#ABA699';
       c.lineWidth=.7*fs;
-      c.textAlign=side?'right':'left';
+      c.textAlign=side?'center':'left';
       c.font=Math.round(17*fs)+'px '+serif;
       ['Energy','Matter','Life','Mind'].forEach((name,i)=>{
         const offset=[-.19,-.079,.058,.188][i];
@@ -350,11 +351,18 @@ const Fountain = (() => {
         const j=Math.round(resolution*(i+u));
         const p=path[Boolean(i%2)!==Boolean(side)?inEnd+j:g.outStart-j];
         c.strokeStyle=lights[i];c.fillStyle=lights[i];
-        const x=side ? Math.max(62*fs,cx-factor*1.32) : Math.min(w-69*fs,cx+factor*1.39);
+        if(side) {
+          c.shadowColor='#03030d';
+          c.shadowBlur=5*fs;
+          c.font=Math.round(Math.min(17*fs,.34*factor))+'px '+serif;
+          c.fillText(name,cx,p.y);
+          return;
+        }
+        const x=Math.min(w-69*fs,cx+factor*1.39);
         const y=s.angle>45?p.y:cy+factor*(i*.355-.625);
         c.beginPath();
-        c.moveTo(p.x+(side?-6:6)*fs,p.y);
-        c.lineTo(x+(side?9:-9)*fs,y);
+        c.moveTo(p.x+6*fs,p.y);
+        c.lineTo(x-9*fs,y);
         c.stroke();
         c.fillText(name,x,y);
       });
@@ -364,13 +372,14 @@ const Fountain = (() => {
   function paint(c,s,w,h,quality=true) {
     Space.paint(c,s,w,h);
     if(!s.thread || !s.trace)return;
-    // At high magnification the four original folds are outside
-    // the viewport. Skip their spray while travelling inside the jewel.
+    // Only the facets remain in view at the deepest scale. Keep the
+    // complete spine until the outer lip of the gemstone leaves the frame.
     const blue=Math.min(h*.377,w*.404)*s.zoom*Thread.radius(3);
-    const far=s.heaven!==null && blue>.52*Math.hypot(w,h)+48;
+    const far=s.gem===1 && blue*.166>.52*Math.hypot(w,h)+48;
     const g=far ? Thread.screen(Thread.build(s,24),s,w,h) : geometry(s,w,h,quality);
     if(far)g.unit=Math.max(.62,Math.min(2.75,h/552,w/660));
     if(!far){
+      if(s.bubbles||s.hell!==null||s.red)Mind.underlight(c,s,g,w,h);
       stream(c,g,s,quality);
       beads(c,g,s,quality);
     }

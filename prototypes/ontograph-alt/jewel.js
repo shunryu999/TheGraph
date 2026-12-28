@@ -30,80 +30,82 @@ const Jewel = (() => {
     return seed/4294967296;
   }
   const grains=Array.from({length:3500},()=>[random(),random(),random(),random()]);
-  function granite(c,r,age,time,u) {
-    const a=r*.599, b=a*.86;
-    c.save();c.globalAlpha=age;
-    const edge=[[-a,-a],[a,-a],[a,a],[-a,a]];
-    if(age<1) {
-      // Tracing clockwise from the top edge.
-      c.beginPath();c.moveTo(0,0);c.arc(0,0,a*1.6,-Math.PI/2,tau*age-Math.PI/2);c.closePath();c.clip();
+  // Extrude a beveled ribbon along only the material-bearing parts of
+  // the live thread. Where another fold leaves the rim the bevel tapers
+  // to either side, so no edge of stone or gold bridges the opening.
+  const mineral=['#152141','#8595b4','#f6f8ff','#52617e','#2d3f60','#8393af',
+    '#cad5eb','#657693','#e1eaff','#273a5c','#13203a','#92baff'];
+  const metal=['#6e2207','#dd6a08','#ffc531','#fff4aa','#fffed9','#ffcf4d',
+    '#cc6a14','#893205','#ac4d07','#fda82c','#ffeb8e','#fffbdb','#cc6f19','#672102'];
+  const fleck=['#686e8c','#262f48','#e8edff','#29324e','#151d31','#e7dcca'];
+  function band(c,points,skin,time,u) {
+    const stone=skin===1, tones=stone?mineral:metal;
+    function at(p,d) {return [p.x+p.w*d*p.nx,p.y+p.w*d*p.ny];}
+    function strip(left,right) {
+      c.beginPath();
+      for(const p of points)c.lineTo(...at(p,left));
+      for(let j=points.length-1;j>=0;j--)c.lineTo(...at(points[j],right));
+      c.closePath();
     }
-    c.shadowColor='#608aff';c.shadowBlur=16*u;
-    c.strokeStyle='#75b4ed';c.lineWidth=2.8*u;
-    polygon(c,edge);c.stroke();c.shadowBlur=0;
-    const mineral=['#213051','#5d6b85','#dedcea','#777e95','#9eabc0','#354060'];
-    const picks=['#636881','#22273e','#e8e8ee','#2b3650','#18172a','#c5bcb4'];
-    for(let side=0;side<4;side++){
-      c.save();c.rotate(side*tau/4);
-      const corners=[[-a,-a],[a,-a],[b,-b],[-b,-b]];
-      polygon(c,corners);
-      c.fillStyle=gradient(c,[0,-a],[0,-b],side%3===0?mineral:mineral.slice().reverse());
-      c.fill();c.clip();
-      for(let j=side;j<grains.length;j+=4) {
-        const [x,y,d,hue]=grains[j];
-        const size=(.0014+.007*d*d)*a;
-        c.fillStyle=picks[Math.floor(hue*picks.length)];
-        c.globalAlpha=age*(.35+.6*d);
-        c.fillRect((2*x-1)*a,-a+(a-b)*y,size*(1.6+2*x),size);
+    c.save();
+    strip(-1,1);
+    c.fillStyle=stone?'#61799a':'#ffaf2c';c.fill();
+    for(let j=0;j<tones.length;j++) {
+      const d=2*j/tones.length-1;
+      strip(d-.018,d+2/tones.length);
+      c.fillStyle=tones[j];c.fill();
+    }
+    if(stone){
+      for(const [x,y,d,hue] of grains) {
+        const p=points[Math.floor(x*points.length)];
+        if(p.w<.4)continue;
+        const size=(.017+.093*d*d)*p.w;
+        c.fillStyle=fleck[Math.floor(hue*fleck.length)];
+        c.globalAlpha=.24+.62*d;
+        c.fillRect(...at(p,(2*y-1)*.78),size*(1.6+1.4*x),size);
       }
-      const x=a*.81*sin(time*.43+side*1.88);
-      c.fillStyle=gradient(c,[x-.45*a,0],[x+.45*a,0],['#afdef000','#ecf8ffa1','#983aaa00']);
-      c.globalAlpha=age*.57;c.fillRect(-a,-a,2*a,a-b);c.restore();
-      c.strokeStyle=side===1?'#c8e5ff':'#475476';c.lineWidth=1.15*u;
-      c.beginPath();c.moveTo(...edge[side]);c.lineTo(...edge[side].map(v=>v*.86));c.stroke();
     }
-    for(const [ratio,color] of [[1,'#d6edff'],[.97,'#9babc1'],[.90,'#283148'],[.86,'#b9c7e9']]) {
-      c.strokeStyle=color;c.lineWidth=u;
-      const v=ratio*a;c.strokeRect(-v,-v,v*2,v*2);
+    // Light sweeps over the changing normals, pausing on the corners.
+    c.globalCompositeOperation='lighter';
+    for(let j=0;j<points.length-1;j++) {
+      const p=points[j],q=points[j+1];
+      const t=p.pos*tau*3+.79*time;
+      const reflection=(.5+.5*cos(t))**18;
+      const rim=.5+.5*cos(p.nx*2+p.ny+time*.51);
+      c.globalAlpha=(stone ? .21 : .37)*reflection+.12*rim;
+      c.fillStyle=stone?'#a6d6ff':'#fff9ca';
+      polygon(c,[at(p,-1),at(p,1),at(q,1),at(q,-1)]);c.fill();
+      if(cos(t)>.997 && cos(t)>=cos(q.pos*tau*3+.79*time) &&
+         (!j || cos(t)>cos(points[j-1].pos*tau*3+.79*time))) {
+        flare(c,p.x,p.y,Math.min(p.w*2,24*u),p.weight*(stone ? .44 : .86));
+      }
     }
-    flare(c,a,-a,u*26,.58+.22*cos(time));
+    c.globalAlpha=.84;
+    c.lineWidth=u*.64;c.strokeStyle=stone?'#e2f4ff':'#ffe5a5';
+    for(const d of [-.94,.9]){
+      c.beginPath();
+      for(const p of points)c.lineTo(...at(p,d));
+      c.stroke();
+    }
     c.restore();
   }
-
-  function golden(c,r,age,time,u) {
-    const R=.513*r;
-    c.save();
-    const band=['#813008','#fc9c23','#ffde68','#ffffeb','#ffed9f','#c56a0a',
-      '#783003','#bc5a08','#ffdb67','#ffffe3','#fead38','#723409'];
-    c.lineJoin='round';
-    // Accumulate the three edges at the same rate as a single moving point.
-    for(let i=0;i<3;i++) {
-      const k=Thread.clamp(age*3-i);
-      if(!k)continue;
-      const a=i*tau/3-Math.PI/2,b=a+tau/3;
-      const p=pt(R,a),q=pt(R,b);
-      const x=p[0]+k*(q[0]-p[0]),y=p[1]+k*(q[1]-p[1]);
-      c.beginPath();c.moveTo(...p);c.lineTo(x,y);
-      c.strokeStyle='#ff9507';c.globalAlpha=.14;
-      c.lineCap='round';c.lineWidth=R*.18;c.stroke();
-      c.lineWidth=R*.126;c.globalAlpha=.65;c.stroke();
-      c.globalAlpha=1;
-      c.lineWidth=R*.098;
-      const axis=a+tau/6;
-      c.strokeStyle=gradient(c,pt(R*.451,axis),pt(R*.549,axis),i===1?band.slice().reverse():band);
-      c.stroke();
-      const at=.45+.46*cos(time*.66+i*1.8);
-      const point=f=>[p[0]+f*(q[0]-p[0]),p[1]+f*(q[1]-p[1])];
-      c.strokeStyle=gradient(c,point(at-.21),point(at+.21),['#ffc63500','#fffcc8b0','#ffffffec','#fff5b745','#ffaf0000']);
-      c.stroke();
-      if(k>at)flare(c,...point(at),u*21,.65+.35*cos(i+time));
-      if(k<1)flare(c,x,y,32*u,.97);
-      // Faceted settings protect the three tips.
-      polygon(c,Array.from({length:8},(_,j)=>[p[0]+R*.063*cos(j*tau/8),p[1]+R*.063*sin(j*tau/8)]));
-      c.fillStyle=gradient(c,[p[0],p[1]-R*.06],[p[0],p[1]+R*.06],['#fffdf0','#febf2a','#86350a','#fff294']);
-      c.fill();c.strokeStyle='#ffeb9d';c.lineWidth=u*.82;c.stroke();
+  function polish(c,g,s,r,w,h) {
+    const path=g.path;
+    for(let i=g.inEnd;i<g.outStart;) {
+      const skin=path[i].skin;
+      if(!skin||skin===3){i++;continue;}
+      const width=(skin===1 ? .041 : .024)*r;
+      const points=[];
+      let visible=false;
+      while(i<g.outStart && path[i].skin===skin) {
+        const p=path[i++];
+        if(p.x>=-width && p.x<=w+width && p.y>=-width && p.y<=h+width)visible=true;
+        const x=p.x-g.cx, y=p.y-g.cy;
+        const pos= Math.atan2(y,x)/tau;
+        points.push({...p,pos,w:p.weight*width});
+      }
+      if(visible && points.length>1)band(c,points,skin,s.time,g.unit);
     }
-    c.restore();
   }
 
   function facet(c,vertices,from,to,colors,outline,u) {
@@ -112,7 +114,7 @@ const Jewel = (() => {
     c.lineWidth=u;c.strokeStyle=outline;c.stroke();
   }
   function flower(c,r,age,t,spiral,u,limit) {
-    const outer=.196*r*age;
+    const outer=.174*r;
     if(outer<1)return;
     c.save();
     c.rotate(.084*Math.sin(t*.31)+1.6*spiral);
@@ -157,10 +159,13 @@ const Jewel = (() => {
   }
   function draw(c,s,g,w,h) {
     const r=g.factor*Thread.radius(3),u=g.unit,limit=Math.hypot(w,h)*.51;
+    if(s.stone && r*.20<limit)polish(c,g,s,r,w,h);
     c.save();c.translate(g.cx,g.cy);
-    if(s.stone && r*.51<limit)granite(c,r,s.stone,s.time,u);
-    if(s.gold && r*.226<limit)golden(c,r,s.gold,s.time,u);
-    if(s.gem)flower(c,r,s.gem,s.time,s.spiral,u,limit);
+    const age=Thread.ease((s.gem-.82)/.18);
+    if(age) {
+      c.translate(0,.2405*r*(1-s.gem));
+      flower(c,r*s.gem,age,s.time,s.spiral,u,limit);
+    }
     c.restore();
   }
   return {draw};

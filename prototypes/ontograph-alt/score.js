@@ -36,10 +36,10 @@ const Lesson = (() => {
     'At the center is 心, heart-mind. Around it are the realms of gods, asuras, humans, animals, hungry ghosts and hell beings. How many of these worlds could we live in together in this room?');
   cue('hell',27,2.5,'A Tour of Hell',
     '…and even get out of control.',
-    'Follow the red loop. At first it is one bubble among many. Then it takes up most of the room. From inside it, can we remember the blue loop that held it? Watch what starts inside the next enclosure.');
+    'Follow the red loop. Watch a stretch of blue fold in, cross itself and open again. One fold turns red and takes up most of the room. From inside it, can we remember the blue loop that held it? Watch what starts inside the next enclosure.');
   cue('heaven',37,3,'A Tour of Heaven',
     'Now a tour of heaven.',
-    'Return to the whole first. The square has the weight of polished granite. The triangle catches the light like gold. The jewel seems to offer a place to rest. How far in would we have to go to reach its center?');
+    'Return to the whole first. Follow the blue rim into the square of polished granite. Watch the left edge of the stone fold into a gold triangle. The bottom edge curls inward. The jewel seems to offer a place to rest. How far in would we have to go to reach its center?');
   cue('trap',11.5,2.5,'The god realm',
     'The god realm is a trap. A false certainty, an illusory permanence. Not a home.',
     'Allow the jewel to keep its brilliance. Stay still for a moment, then feel the distance open up. Is anything inside it permanent?');
@@ -57,7 +57,7 @@ const Lesson = (() => {
     'Allow three breaths of silence. 解脱, liberation. 心身脱落, body and mind dropping away. 放下着, put it down. All four folds remain. What if we could see the whole from another position? The way to take up that position is 修行, practice.');
   cue('perspective',12.5,13,'One thread',
     'Up to Mind, then back through Life, Matter and Energy.',
-    'Let the top of the drawing come toward you. The lower crossings fall away. At 90°, Mind is at the top. Follow the drop up from Energy, around the blue bend, and back down. Drag Tilt to look again.');
+    'Let the top of the drawing come toward you. The lower crossings fall away. At 90°, Mind is at the top. Follow the drop up from Energy, around the blue bend, and back down to Energy. It leaves the picture on the upper left. Drag Tilt to look again.');
   cue('whole',5.2,4.2,'The whole',
     'What if each of us is the universe, folded comfortably upon itself?',
     'Look again at the space between the turns. What separates the one looking from the world being looked at?');
@@ -94,7 +94,7 @@ const Lesson = (() => {
     s.gem=part(17.3,21.2);
     s.spiral=part(22.5,29.4);
     // Multiplicative travel gives a steady apparent camera speed at depth.
-    s.zoom=interior**part(0,3.9)*1.94**part(6.5,10.8)*2.33**part(13.8,18.7)*6.1**s.spiral;
+    s.zoom=interior**part(0,3.9)*1.94**part(7.1,10.8)*2.33**part(14.3,18.7)*6.1**s.spiral;
   }
   function evaluate(index,seconds,time,angle=null) {
     const cue=cues[index], at=Math.min(cue.move,Math.max(0,seconds));
