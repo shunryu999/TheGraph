@@ -1,19 +1,19 @@
 # Ontograph: involution, step by step (roadmap #24)
 
-A teaching animation of the Ontograph, the Phylograph's pair. One line of water comes in from off the page, folds into energy, matter, life and mind, winds itself into a knot, is unwound in zazen, and is then tipped forward to show that its loops never overlapped.
+A teaching animation of the Ontograph, the Phylograph's pair. One glowing line comes in from off the page and folds, like a twisted rubber band, into four nested loops: energy, matter, life and mind. It winds itself up until the whole thread shakes and frays, is restored breath by breath in zazen, and is then tipped to show what it was all along: a double helix.
 
-Open `http://localhost:8000/prototypes/ontograph/` after `python3 -m http.server 8000`. It is one HTML file with no build step and no libraries.
+Open `http://localhost:8000/prototypes/ontograph/` after `python3 -m http.server 8000`. It is one HTML file with no build step and no libraries. It needs WebGL 2, and falls back to a plain line without it.
 
-## The sixteen steps
+## The fifteen steps
 
 | Movement | Steps |
 |---|---|
-| Involution | Energy · Matter · Life · Mind |
-| Mind | You are here · Heaven and hell (六道輪廻) · Suffering · Finding ourselves |
-| Zazen | Zazen is not meditation · Zazen (坐禅) · The limitless whole |
-| Perspective | The Ambassadors · From the front · The same line, tipped · Polishing the mirror · Just the Ontograph (只管打坐) |
+| Involution | 1 Energy · 2 Matter · 3 Life · 4 Mind |
+| Mind | 5 You are here · 6 Heaven and hell (六道輪廻) · 7 Suffering · 8 Finding ourselves |
+| Zazen | 9 Zazen is not meditation · 10 Zazen (坐禅) · 11 The limitless whole |
+| Perspective | 12 From the front · 13 The same line, tipped · 14 Polishing the mirror · 15 Just the Ontograph (只管打坐) |
 
-Each step has its own link, for example `#mind`, `#zazen` or `#tipped`.
+The step number is at the top right. Each step has its own link, for example `#mind`, `#zazen` or `#tipped`.
 
 ## In a lecture
 
@@ -24,32 +24,37 @@ Each step has its own link, for example `#mind`, `#zazen` or `#tipped`.
 | P | play through by itself |
 | H | hide the text; the figure takes the whole screen |
 | F | fullscreen |
-| N | night or paper |
 
-In the steps with a viewpoint, drag the figure or use the slider to move yourself by hand.
+In steps 13 to 15, drag the figure up or use the slider to tip it by hand.
 
-## What is true in the geometry
+## The geometry
 
-- **One line, one rigid object.** The four loops are a real coil in three dimensions, all the same width (the tests hold this to 2%). Seen from the front they shrink only because they are farther away: *the inner loops are not smaller; they are farther.*
-- **The pinch is the vanishing point.** The eye looks straight through the point the loops share, so travel along that line of sight cannot be seen from the front. That is the flat Ontograph of Plate O-IV.
-- **Tipping moves the viewer, not the line.** From above the coil is a wave that crosses itself nowhere. `tests/browser/ontograph.spec.js` counts the crossings: some from the front, none from above.
-- **"You are here" is not a trick zoom.** Four more loops open inside Mind and the eye travels in along the axis. Because the folds are evenly spaced, the view from inside has the same form as the view from outside.
-- **The skull is computed.** It is drawn as seen from the side, then cast back onto the picture plane along the eye's lines of sight. The picture is a diagram after Holbein, not a copy.
+- **One thread, in and back out.** It winds inward half a turn to a level, turns round at Mind, and comes back out as the mirror image of the way in. So each loop is half inbound and half outbound.
+- **A level is born at a crossing.** The two halves cross once between one level and the next. The color changes there: red energy, orange matter, green life, light blue mind. Each level is named beside the crossing it came from.
+- **The fold is a rubber band.** Pull the closed end taut, give it half a twist so that the band crosses itself, and lay the small loop down inside the large one. Unfolding is the same motion run backwards.
+- **From the front,** the loops are symmetric and nested, each inside the last.
+- **From the side,** the same rigid line is a double helix. It comes in at the top right, winds down from energy to mind, curls back up, and goes out at the top right. The loops are equally wide in depth; the inner ones only looked smaller because they are farther away. The strands pass over and under by turns and never touch.
+- `tests/browser/ontograph.spec.js` checks each of these on the geometry itself.
 
-## Where it departs from the conventions
+## Trouble and repair
 
-- **Night by default.** The rest of the site follows the reader's system setting. This one opens dark because water needs a dark ground; *Paper* switches to the book's ground.
-- **The line shimmers.** `docs/conventions.md` rules out glows and gradients. The brief for this piece asks for a living fountain, so the line is six fine strands that braid and catch light. There is still no glow, blur or shading. When the water is still, the strands lie down into one ruled line.
-- **Vermilion** keeps its meaning, the reader's own line: it begins where the reader does, inside Mind.
-- **Pinched, not concentric.** The loops share one point, as in the notebook (ON-138) and Plate O-IV. For rings about a common center, the eye would have to look through the middle of the loops instead of the pinch.
+- From step 6 the trouble starts inside Mind. In step 7 the view pulls back as it runs outward through the whole thread, which loses its symmetry and frays.
+- In step 9 a new and flawless figure forms inside Mind while everything around it stays frayed. The three figures are nearly a seal, nearly a high cross and nearly a yantra, and none of them is the real thing: a seven-pointed star, a cross whose center is an eight-petaled flower, and three triangles in a ring of nine petals.
+- In step 10 each breath puts one level right, in the order it went wrong: Mind, Life, Matter, Energy.
+
+## The look
+
+Early 3D computer graphics, taken seriously: black space, a blue grid, glass solids with neon edges. The five solids are Plato's. One arrives with each level, in that level's color, and the fifth with what lies past Mind.
+
+This departs from `docs/conventions.md`, which rules out glows, gradients and more than one accent. The brief for this piece asks for them.
 
 ## Changing it
 
-- Words: `STEPS`. What the line does in each step, for how long, and how lively the water is: `PLAN`.
-- Shapes: `build()`. Spacing of the folds: `PITCH`. How fast the loops shrink from the front: `PITCH / D`.
+- Words: `STEPS`. What the line does in each step, for how long, and how far the trouble spreads: `PLAN`.
+- Colors: `RGB` for the line and the `:root` variables for the text. Sizes of the loops: `RADII`. Depth: `D`.
+- The figures Mind makes: `FIGURES`.
 - `window.ontograph` steps the clock by hand (`manual()`, `advance(seconds)`), which is how to film it frame by frame.
 
 ## For later
 
-- **Upward:** the camera moves from the side view to the top. **Downward:** to below. Each is one more entry in `CAMS`, plus a step that sweeps to it.
-- The last step's caption is provisional; the sentence in the brief about 只管打坐 breaks off after "perfect vibrant".
+**Upward:** the camera moves from the side view to the top. **Downward:** to below. Each is one more entry in `CAMS`, plus a step that sweeps to it.

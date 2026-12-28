@@ -95,7 +95,7 @@ Take one, geolocate what you can, and render it as a bloom on the stratasphere. 
 
 Prototype it with the tool lineage from stone to computers and the energy-methods vector. **Output:** a design document section and a mock-up.
 
-**24. Ontograph: involution, step by step.** *Thread: Ontograph notebook pp. 1–3, 7 and 9; the brief of December 2026.* The Ontograph as a fountain that is turned on and changes shape: one line folds into energy, matter, life and mind; folds on into the six realms and a knot; is unwound in zazen; and is tipped 90 degrees to show that the loops were a coil in depth and never overlapped. **Output:** a stepwise web animation for teaching, in `prototypes/ontograph/`. **Later:** views from the top (upward) and from below (downward).
+**24. Ontograph: involution, step by step.** *Thread: Ontograph notebook pp. 1–3, 7 and 9; the brief of December 2026.* One line folds like a twisted rubber band into energy, matter, life and mind, each level born at a crossing; folds on into the six realms and a knot until the whole thread frays; is restored breath by breath in zazen; and is tipped to show that the nested loops are a double helix, winding down to Mind and back out. **Output:** a stepwise web animation for teaching, in `prototypes/ontograph/`. **Later:** views from the top (upward) and from below (downward).
 
 ## Tier 3: Heavy lifts
 
