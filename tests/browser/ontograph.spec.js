@@ -19,18 +19,18 @@ const shine = async page => {                       // bright pixels in the midd
 test('every step draws, with its own words and a link of its own', async ({ page }) => {
   await page.goto(URL);
   const ids = await page.evaluate(() => ontograph.steps);
-  expect(ids).toHaveLength(16);
+  expect(ids).toHaveLength(17);
   expect(await shine(page), 'cover').toBeGreaterThan(500);
   await page.getByRole('button', { name: 'Begin' }).click();
   const seen = new Set();
   for (let n = 1; n < ids.length; n++) {
     await expect(page).toHaveURL(new RegExp(`#${ids[n]}$`));
-    await expect(page.locator('#count')).toHaveText(`${n} / 15`);
+    await expect(page.locator('#count')).toHaveText(`${n} / 16`);
     seen.add(await page.locator('h1').textContent());
-    expect(await shine(page), ids[n]).toBeGreaterThan(200);
+    if (ids[n] !== 'big-bang') expect(await shine(page), ids[n]).toBeGreaterThan(200);     // before the line there is only the point it all came from
     if (n < ids.length - 1) await page.getByRole('button', { name: 'Next' }).click();
   }
-  expect(seen.size).toBe(15);
+  expect(seen.size).toBe(16);
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
 });
 
@@ -81,7 +81,7 @@ test('tipped forward: a double helix with Mind at the top, in from the right and
 
 test('the widths draw level as the figure tips', async ({ page }) => {
   await page.goto(URL + '#tipped');
-  const read = () => page.locator('#labels b').allTextContents();
+  const read = () => page.locator('#labels .on > b').allTextContents();
   expect(await read()).toEqual(['1.00', '1.00', '1.00', '1.00']);
   await page.locator('#pos').fill('0');
   expect(await read()).toEqual(['1.00', '0.68', '0.49', '0.37']);
@@ -92,20 +92,72 @@ test('trouble breaks the symmetry and zazen restores it, a level to a breath', a
   await page.goto(URL);
   await page.evaluate(() => ontograph.manual());
   const skew = () => page.evaluate(() => { const s = ontograph.screen(), n = s.x.length, { nT, nA } = ontograph.sizes, c = innerWidth; return [1, 2, 3, 4].map(k => { let m = 0; for (let i = nT + (k - 1) * nA; i < nT + k * nA; i++) m = Math.max(m, Math.abs(s.x[i] + s.x[n - 1 - i] - c)); return m; }); });
-  await page.evaluate(() => { ontograph.go(4, true); ontograph.advance(1); });
+  await page.evaluate(() => { ontograph.go(5, true); ontograph.advance(1); });
   expect(Math.max(...await skew())).toBeLessThan(2);
-  await page.evaluate(() => { ontograph.go(8, true); ontograph.advance(3); });
+  await page.evaluate(() => { ontograph.go(9, true); ontograph.advance(3); });
   expect(Math.min(...await skew())).toBeGreaterThan(2.5);
-  await page.evaluate(() => { ontograph.go(9, true); ontograph.go(10); ontograph.advance(16); });
+  await page.evaluate(() => { ontograph.go(10, true); ontograph.go(11); ontograph.advance(16); });
   const half = await skew(); expect(half[3]).toBeLessThan(half[0]);
   await page.evaluate(() => ontograph.advance(18));
   expect(Math.max(...await skew())).toBeLessThan(2);
 });
 
+// The chart of the universe beside the figure.
+test('the chart is to scale: measured expansion, dates in order, four billion years from Earth to mind', async ({ page }) => {
+  await page.goto(URL + '#mind');
+  const u = await page.evaluate(() => { const { AGE, expansion, events, chart: Z } = ontograph.universe; return { AGE, a: [0, .00038, .92, 5.9, AGE].map(expansion), t: Object.fromEntries(events.map(e => [e.id, e.t])), order: events.map(e => e.t), Z: { ...Z, show: 0 } }; });
+  expect(u.a[0]).toBe(0); expect(u.a[4]).toBeCloseTo(1, 2);
+  expect(1 / u.a[2] - 1).toBeGreaterThan(5.7); expect(1 / u.a[2] - 1).toBeLessThan(6.5);   // redshift 6 or so at 920 million years
+  expect(u.a[3]).toBeCloseTo(.5, 1);                                                       // half its present size at 5.9 billion years
+  expect(u.order).toEqual([...u.order].sort((a, b) => a - b));
+  expect(u.t.mind - u.t.earth).toBeCloseTo(4, 1);
+  await expect(page.locator('#labels .age')).toHaveText('13.8 billion years');
+});
+
+test('the chart runs ahead of the figure: Earth as life begins, and mind four billion years on', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(URL);
+  const at = (n, sec) => page.evaluate(([n, sec]) => { if (n !== ontograph.state.step) ontograph.go(n); ontograph.advance(sec); const { events, age } = ontograph.universe; return { age: age(), lit: events.filter((e, k) => ontograph.state.ev[k] > 0).map(e => e.id) }; }, [n, sec]);
+  await page.evaluate(() => ontograph.manual());
+  expect((await at(1, 6)).age).toBeLessThan(1e-12);
+  const energy = await at(2, 10); expect(energy.age).toBeLessThan(.00038); expect(energy.lit).toEqual(['bang']);
+  expect((await at(3, 6)).lit).toEqual(['bang', 'matter', 'stars', 'planets']);
+  expect((await at(3, 5)).lit).not.toContain('earth');
+  const earth = await at(4, 1); expect(earth.age).toBeCloseTo(9.25, 1); expect(earth.lit).toContain('earth'); expect(earth.lit).not.toContain('life');
+  const life = await at(4, 8); expect(life.lit).toContain('life'); expect(life.age).toBeLessThan(10.5);
+  const mind = await at(5, 8); expect(mind.lit).toEqual(['bang', 'matter', 'stars', 'planets', 'earth', 'life', 'oxygen', 'cells', 'mind', 'now']);
+});
+
+test('the Big Bang is a single flash that clears, and none at all where motion is reduced', async ({ page }) => {
+  await page.goto(URL + '#big-bang');
+  await expect(page.locator('#flash')).toHaveCSS('opacity', '0');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(URL + '#big-bang'); await page.goto(URL);
+  const seen = await page.evaluate(() => { ontograph.manual(); ontograph.go(1); const f = document.getElementById('flash'), out = []; for (let k = 0; k < 160; k++) { ontograph.advance(.04, 50); out.push(getComputedStyle(f).backgroundColor === 'rgb(255, 255, 255)' ? +f.style.opacity : 0); } return out; });
+  expect(Math.max(...seen)).toBe(1);
+  expect(seen.filter((v, k) => k && v > .1 && seen[k - 1] <= .1)).toHaveLength(1);
+  expect(seen[seen.length - 1]).toBe(0);
+});
+
+test('hurrying through the first steps leaves the line whole', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(URL);
+  const s = await page.evaluate(() => { ontograph.manual(); for (const n of [1, 2, 3, 4, 5]) { ontograph.go(n); ontograph.advance(.4); } ontograph.advance(14); return { kind: ontograph.state.kind, head: ontograph.state.head, tail: ontograph.state.tail, age: ontograph.universe.age(), dark: ontograph.state.dark }; });
+  expect(s).toEqual({ kind: 'n4', head: 1, tail: 0, age: 13.787, dark: 0 });
+});
+
+for (const [width, height] of [[360, 640], [390, 844], [640, 780], [768, 1024], [844, 390], [1024, 768], [1280, 720], [1920, 1080]]) test(`the chart stands clear of the figure at ${width} by ${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await page.goto(URL + '#mind');
+  const r = await page.evaluate(() => { const s = ontograph.screen(), { nT, nA, N } = ontograph.sizes, pts = [...s.x].map((x, i) => [x, s.y[i], s.a[i]]).filter((p, i) => p[2] > .3 && i >= nT && i < N - nT), box = [...document.querySelectorAll('#labels .on.ev, #labels .on.age')].map(e => e.getBoundingClientRect()), names = [...document.querySelectorAll('#labels .on.ev')].map(e => e.getBoundingClientRect()).filter(b => b.height < 40 && b.width > b.height).sort((a, b) => a.top - b.top);
+    return { n: names.length, left: Math.min(...box.map(b => b.left)), foul: box.filter(b => pts.some(([x, y]) => x > b.left && x < b.right && y > b.top && y < b.bottom)).length, close: Math.min(...names.slice(1).map((b, i) => (b.top + b.bottom - names[i].top - names[i].bottom) / 2)) }; });
+  expect(r.n).toBeGreaterThanOrEqual(8); expect(r.left).toBeGreaterThanOrEqual(0); expect(r.foul).toBe(0); expect(r.close).toBeGreaterThan(9);
+});
+
 test('motion runs through every step and back to the cover', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(URL);
-  const bad = await page.evaluate(() => { ontograph.manual(); const bad = []; for (let n = 1; n < 16; n++) { ontograph.go(n); for (let k = 0; k < 6; k++) { ontograph.advance(1.3, 30); const s = ontograph.screen(); if ([...s.x, ...s.y, ...s.a].some(v => !Number.isFinite(v))) bad.push(n); } } ontograph.go(0); ontograph.advance(5, 30); return [...bad, ontograph.state.kind, ontograph.state.head]; });
+  const bad = await page.evaluate(() => { ontograph.manual(); const bad = []; for (let n = 1; n < 17; n++) { ontograph.go(n); for (let k = 0; k < 6; k++) { ontograph.advance(1.3, 30); const s = ontograph.screen(); if ([...s.x, ...s.y, ...s.a].some(v => !Number.isFinite(v))) bad.push(n); } } ontograph.go(0); ontograph.advance(5, 30); return [...bad, ontograph.state.kind, ontograph.state.head]; });
   expect(bad).toEqual(['n4', 1]);
 });
 

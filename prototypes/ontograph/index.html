@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ontograph</title>
-<meta name="claude:search" content="Ontograph: a stepwise teaching animation in fifteen steps, in the manner of a planetarium film: a fine luminous line drawn as a measured diagram above the curved horizon of a gridded world, among stars and hairline solids. The line folds like a twisted rubber band into four nested loops, red energy, orange matter, green life and blue mind; it winds up and frays, is restored breath by breath in zazen, then tips forward to show a double helix. Next and Back buttons, play, and a viewpoint slider.">
+<meta name="claude:search" content="Ontograph: a stepwise teaching animation in sixteen steps, in the manner of a planetarium film. After the white flash of the Big Bang, a fine luminous line is drawn as a measured diagram above the curved horizon of a gridded world, among stars and hairline solids, while a small chart at the left fills with the history of the universe, time running upward. The line folds like a twisted rubber band into four nested loops, red energy, orange matter, green life and blue mind; it winds up and frays, is restored breath by breath in zazen, then tips forward to show a double helix. Next and Back buttons, play, and a viewpoint slider.">
 <meta name="description" content="Involution, the pair of evolution: one line folded into energy, matter, life and mind, then tipped forward to show a double helix. A stepwise teaching animation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,7 +48,12 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #labels span.note{font:italic 400 var(--note,14px)/1 var(--text);letter-spacing:.01em;color:var(--ink-2)}
 #labels span.axis{font:italic 400 15px/1 var(--text);letter-spacing:0;color:var(--ink-2)}
 #labels span.kan{font:500 var(--kan,14px)/1 var(--mincho);letter-spacing:.02em}
+#labels span.ev{font-size:var(--ev,13px);letter-spacing:.05em;transition:opacity .35s}
+#labels span.ev b{font-size:.98em;margin-left:.55em}
+#labels span.age{font-size:var(--age,20px);letter-spacing:.03em;font-variant-numeric:lining-nums tabular-nums}
 #labels span.kokoro{font:500 var(--kokoro,40px)/1 var(--mincho);letter-spacing:0;color:var(--ink)}
+
+#flash{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0}
 
 #text{position:relative;z-index:2;height:238px;width:100%;max-width:1080px;margin:0 auto;
   padding:0 24px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px}
@@ -127,6 +132,7 @@ body.bare .bar{opacity:0}
 
 <canvas id="gl" role="img" aria-label="One luminous line folding into loops"></canvas>
 <canvas id="pen" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
 <main id="stage">
   <div id="labels" aria-hidden="true"></div>
   <div class="bar">
@@ -160,13 +166,15 @@ const PI = Math.PI, TAU = PI * 2;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ------------------------------------------------------------------ words
-   Fifteen steps in four movements. The wording is Shunryu's, trimmed to fit a screen. */
+   Sixteen steps in four movements. The wording is Shunryu's, trimmed to fit a screen. */
 const ja = (t, r) => `<span lang="ja">${t}</span>${r ? ` <i>${r}</i>` : ''}`;
 const E = '<span class="e">energy</span>', M = '<span class="m">matter</span>', L = '<span class="l">life</span>', Q = '<span class="d">mind</span>';
 const STEPS = [
   { id: 'off', title: 'Ontograph',
     body: `<p>Evolution has its figure in the Phylograph. This is its pair, involution: one line, folding step by step into ${E}, ${M}, ${L} and ${Q}.</p><button type="button" id="start">Begin</button>` },
 
+  { id: 'big-bang', title: 'Big Bang',
+    body: `<p>In the beginning, there was a point of infinite density.</p><p class="g">In the chart at the left, time runs upward, from the Big Bang to now.</p>` },
   { id: 'energy', title: 'Energy',
     body: `<p>${E[0] + E.slice(1).replace('energy', 'Energy')}, from nothing. A line comes in from off the page, crosses itself, and goes off the page again.</p>` },
   { id: 'matter', title: 'Matter',
@@ -201,7 +209,7 @@ const STEPS = [
   { id: 'just-sitting', title: 'Just the Ontograph', jp: '只管打坐', view: ['Upright', 'Tipped'],
     body: `<p>Just the fountain-like play of the Self at the surface of the Present, bubbling forth in its vibrancy.</p><p>No desire for extra involvement, no resistance to involvements as they arise.</p>` },
 ];
-const MOVEMENTS = [[1, 4, 'Involution', 'Part one'], [5, 8, 'Mind', 'Part two'], [9, 11, 'Zazen', 'Part three'], [12, 15, 'Perspective', 'Part four']];
+const MOVEMENTS = [[1, 5, 'Involution', 'Part one'], [6, 9, 'Mind', 'Part two'], [10, 12, 'Zazen', 'Part three'], [13, 16, 'Perspective', 'Part four']];
 
 /* --------------------------------------------------------------- geometry
    One line in three dimensions: x across the page, y up, z into it. The unit is the radius of the
@@ -359,6 +367,9 @@ const soft = new Float32Array(N);
 /* ----------------------------------------------------------------- camera
    The line is one rigid thing. Tipping only changes where it is seen from. */
 let W = 1, H = 1, SH = 1, dpr = 1, U = 100, cx = 0, cy = 0, thick = 1, nameSize = 12;
+const Z = {};                                                                                    // where the chart stands
+let U0 = 100, cx0 = 0, cy0 = 0, U1 = 100, cx1 = 0, cy1 = 0;                                      // the figure alone, and with the chart beside it
+const place = () => { const e = glide(S.side); U = mix(U0, U1, e); cx = mix(cx0, cx1, e); cy = mix(cy0, cy1, e); };
 const DEEP = [D * (lift(0, RADII.plain, 4) - 1) - .3, D * (lift(4 * PI, RADII.plain, 4) - 1)];
 const CAMS = {
   front: () => ({ tz: 0, lam: 1 / D, m: U, ax: cx, ay: cy, pitch: 0, az: 0 }),
@@ -394,11 +405,12 @@ function framed(c, v) {
 const BREATH = 8;
 const PLAN = {
   off: { ph: [['n4', 2.4, 1, 0]] },
-  energy: { ph: [['n1', 2.4, 1, 0]], loops: 1, axis: true },
-  matter: { ph: [['n2', 6, 1, 0]], loops: 2, back: .76, axis: true, lead: true },
-  life: { ph: [['n3', 5.2, 1, 0]], loops: 3, back: .93, axis: true, lead: true },
-  mind: { ph: [['n4', 5.2, 1, 0]], loops: 4, axis: true, lead: true },
-  here: { ph: [['s4', 2.4, 1, 0], ['here', 4, 1, 0]], inner: true },
+  'big-bang': { ph: [['n1', 1, 1, 0]], empty: true, chart: [[0, 0]] },
+  energy: { ph: [['n1', 2.4, 1, 0]], loops: 1, axis: true, chart: [[1.4, 0], [8, .985]] },
+  matter: { ph: [['n2', 9, 1, 0]], loops: 2, back: .76, axis: true, lead: true, chart: [[0, .985], [3.1, 1], [4, 1.2], [5, 2], [9.2, 10.1]] },
+  life: { ph: [['n3', 8.6, 1, 0]], loops: 3, back: .93, axis: true, lead: true, chart: [[0, 10.1], [.5, 10.25], [2.9, 10.25], [3.4, 10.6], [9, 10.95]] },
+  mind: { ph: [['n4', 8.6, 1, 0]], loops: 4, axis: true, lead: true, chart: [[0, 10.95], [.7, 10.95], [3.5, 14.265], [5.4, 14.265], [6.6, 14.787]] },
+  here: { ph: [['s4', 2.4, 1, 0], ['here', 4, 1, 0]], inner: true, chart: [[0, 14.787]] },
   'six-realms': { ph: [['six', 4.2, 1, .2]], realms: true, wild: .22 },
   suffering: { cam: 'far', camT: 6, ph: [['wound', 4, 1, .35], ['tight', 6.5, .7, .6]], wild: 1, reach: [2, 10], ref: true },
   bound: { cam: 'far', ph: [['bound', 3.6, .8, .2]], wild: 1, ref: true },
@@ -415,7 +427,8 @@ const VIEWS = { tipped: 1, polishing: 1, 'just-sitting': 1 };
 /* ----------------------------------------------------------------- state */
 const cur = blank(), from = blank(), tmp = blank();
 const S = { step: 0, t: 0, ph: 0, phT: 0, kind: 'n4', fromKind: 'n4', list: [], cam: null, camFrom: null, live: 1, liveFrom: 1, trem: 0, tremFrom: 0, head: 1, tail: 0, drain: false,
-  view: 0, viewFrom: 0, held: false, back: null, mk: {}, rough: 0, polish: 0, wild: 0, reach: 0, calm: 0, breath: 0, clock: 0, lit: [1, 1, 1, 1, 1], playing: false };
+  view: 0, viewFrom: 0, held: false, back: null, mk: {}, rough: 0, polish: 0, wild: 0, reach: 0, calm: 0, breath: 0, clock: 0, lit: [1, 1, 1, 1, 1], playing: false,
+  w: 14.787, since: 0, side: 0, block: 1, rule: 1, ev: [], bang: 99, dark: 0 };
 const copy = (a, b) => { for (const k of KEYS) a[k].set(b[k]); };
 copy(cur, shape('n4'));
 
@@ -436,34 +449,36 @@ function go(n, instant) {
   if (a >= 0 && b >= 0 && Math.abs(a - b) > 1) { const q = S.list[0], d = Math.sign(b - a), add = []; for (let k = a + d; k !== b; k += d) add.push([k ? 'n' + k : 'level', 1.3, q[2], q[3]]); S.list.unshift(...add); }
   if (!S.back) S.view = v && wv ? S.view : 0; S.viewFrom = S.back ? 0 : S.view;
   S.polish = 0; S.calm = 0; if (p.reach) S.reach = 0; else if (p.wild) S.reach = 1.3;
-  S.drain = n === 1 && was === 0 && !instant && !still;
+  S.drain = !instant && !still && (p.empty ? S.head > 0 : S.drain && id === 'energy');
   if (instant || still) finish();
   words(); marks();
   try { if (location.hash.slice(1) !== (n ? id : '')) history.replaceState(null, '', n ? '#' + id : location.pathname + location.search); } catch (e) {}
   if (still) frame(0);
 }
 function finish() {                                                                              // jump to where the step comes to rest
-  const p = plan(), q = p.cycle ? p.ph[S.step === 15 ? 0 : 1] : p.ph[p.ph.length - 1];
+  const p = plan(), q = p.cycle ? p.ph[STEPS[S.step].id === 'just-sitting' ? 0 : 1] : p.ph[p.ph.length - 1];
   S.back = null; S.drain = false; if (!VIEWS[STEPS[S.step].id]) S.view = 0; S.list = p.ph.slice();
-  copy(cur, shape(q[0])); copy(from, cur); S.kind = S.fromKind = q[0]; S.ph = p.cycle ? (S.step === 15 ? 0 : 1) : p.ph.length - 1; S.phT = q[1]; S.live = S.liveFrom = q[2]; S.trem = S.tremFrom = q[3]; S.t = 60;
-  S.head = 1; S.tail = 0; for (const k of MARKS) S.mk[k] = p[k] ? 1 : 0; S.camFrom = null; S.wild = p.breaths ? 0 : p.wild || 0; S.reach = p.wild ? 1.3 : 0; S.calm = p.breaths ? 1.3 : p.clear || 0; S.breath = 0;
+  copy(cur, shape(q[0])); copy(from, cur); S.kind = S.fromKind = q[0]; S.ph = p.cycle ? (STEPS[S.step].id === 'just-sitting' ? 0 : 1) : p.ph.length - 1; S.phT = q[1]; S.live = S.liveFrom = q[2]; S.trem = S.tremFrom = q[3]; S.t = 60;
+  S.head = p.empty ? 0 : 1; S.tail = 0; S.side = p.chart ? 1 : 0; S.block = p.empty ? 0 : 1; S.rule = 1; S.bang = 99; S.dark = 0; S.w = hand(60); S.since = S.w > EV.life.w + .4 ? 1 : 0; S.ev = EVENTS.map(e => S.w >= e.w ? 1 : 0); for (const k of MARKS) S.mk[k] = p[k] ? 1 : 0; S.camFrom = null; S.wild = p.breaths ? 0 : p.wild || 0; S.reach = p.wild ? 1.3 : 0; S.calm = p.breaths ? 1.3 : p.clear || 0; S.breath = 0;
   if (p.sweep) S.view = p.sweep[2] ?? 1; if (p.breathe) S.view = 0; S.polish = 1; S.rough = 0; S.lit = lights(); camera();
 }
-const MARKS = ['axis', 'lead', 'measure', 'triad', 'near', 'ref'];                            // the draftsman's marks, faded in and out
-const lights = () => [1, 2, 3, 4, 5].map(k => S.step === 0 || S.step >= k ? 1 : 0);
+const MARKS = ['axis', 'lead', 'measure', 'triad', 'near', 'ref', 'chart'];                   // the draftsman's marks, faded in and out
+const lights = () => [1, 2, 3, 4, 5].map(k => S.step === 0 || S.step > k ? 1 : 0);
 
 function tick(dt) {
   S.clock += dt * mix(.55, 1, clamp(S.live));
   const p = plan();
   lights().forEach((v, k) => S.lit[k] += clamp(v - S.lit[k], -dt / 1.2, dt / 2));
+  cosmosTick(dt);
   if (S.back) {
     const b = S.back; b.t += dt; S.view = b.v * (1 - glide(b.t / 1.9));
     if (b.t < 1.9) return; S.view = 0; S.camFrom = viewCam(0); S.back = null;
   }
   if (S.drain) {                                                                                 // the page empties before the first line comes in
-    S.tail += dt / 1.5; if (S.tail < 1) return;
+    S.tail += dt / (p.empty ? 1 : 1.5); if (S.tail < 1) return;
     S.drain = false; S.tail = 0; S.head = 0; S.kind = S.fromKind = 'n1'; S.list = p.ph.slice(); copy(cur, shape('n1')); copy(from, cur);
-  }
+    if (p.empty) bang();
+  } else if (S.tail > 0) S.tail = Math.max(0, S.tail - dt / .6);
   S.t += dt; S.phT += dt;
   // the figure
   let q = S.list[S.ph];
@@ -479,7 +494,7 @@ function tick(dt) {
     if (T > .5) S.kind = q[0];
   } else { const to = shape(q[0]), e = settle(T); for (const k of KEYS) for (let i = 0; i < N; i++) cur[k][i] = from[k][i] + (to[k][i] - from[k][i]) * e; if (T > .5) S.kind = q[0]; }
   S.live = mix(S.liveFrom, q[2], glide(T)); S.trem = mix(S.tremFrom, q[3], glide(T));
-  S.head = Math.min(1, S.head + dt / 5.2);
+  S.head = p.empty ? 0 : Math.min(1, S.head + dt / (p.loops === 1 ? 9 : 5.2));
   for (const k of MARKS) S.mk[k] = clamp((S.mk[k] || 0) + (p[k] && S.t > (p.late || 0) ? dt / 1.6 : -dt / .8));
   // trouble spreads outward from Mind; zazen puts it right in the same order, a level to a breath
   S.wild += clamp((p.wild || 0) - S.wild, -dt / 1.4, dt / 1.8);
@@ -494,9 +509,10 @@ function tick(dt) {
   if (S.playing && S.t > dwell(S.step)) S.step < STEPS.length - 1 ? go(S.step + 1) : play(false);
 }
 const dwell = n => { const p = PLAN[STEPS[n].id], w = STEPS[n].body.replace(/<[^>]+>/g, '').split(/\s+/).length;
-  const act = Math.max(p.ph.reduce((a, q) => a + q[1], 0), p.sweep ? p.sweep[0] + p.sweep[1] : 0, p.polish ? p.polish[0] + p.polish[1] : 0, n === 1 ? 6 : 0);
+  const act = Math.max(p.ph.reduce((a, q) => a + q[1], 0), p.sweep ? p.sweep[0] + p.sweep[1] : 0, p.polish ? p.polish[0] + p.polish[1] : 0, p.empty ? 6 : 0, p.loops === 1 ? 10 : 0, p.chart ? p.chart[p.chart.length - 1][0] : 0);
   return Math.max(act + 1.5, 3 + w / 2.7); };
 function camera() {
+  place();
   if (S.back) return S.cam = viewCam(S.view);
   const p = plan(), goal = VIEWS[STEPS[S.step].id] ? viewCam(S.view) : CAMS[p.cam || 'front']();
   let c = goal; if (S.camFrom) { const e = glide(S.t / (p.camT || 2.6)); if (e < 1) c = mixCam(S.camFrom, goal, e); }
@@ -699,7 +715,7 @@ const spin = (a, b) => { const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos
 function drawSolids() {
   const { p, u } = PG.solid; gl.useProgram(p); gl.uniform2f(u.R, W, H); gl.bindVertexArray(square);
   const wide = clamp((W / U - 3) / 2.2), hush = 1 - .5 * clamp(S.wild * 1.2);
-  SOLIDS.forEach((s, k) => { const e = glide(S.lit[k]); if (e < .01) return; const t = S.clock * .16;
+  SOLIDS.forEach((s, k) => { const e = glide(S.lit[k]) * (s.at[0] < 0 ? 1 - glide(S.side) : 1) * (U0 < 110 && W > 520 ? 1 - S.mk.lead : 1); if (e < .01) return; const t = S.clock * .16;
     gl.uniform2f(u.P, cx + mix(s.at[0], s.far[0], wide) * U, cy + mix(s.at[1], s.far[1], wide) * U + 3 * thick * Math.sin(t * 1.3 + k * 1.7)); gl.uniform1f(u.Z, s.s * mix(.125, .2, wide) * U);
     gl.uniform3fv(u['F[0]'], s.f); gl.uniform1i(u.C, s.n.length); gl.uniform1f(u.H, s.h); gl.uniform1f(u.W, Math.max(1.05, .8 * thick)); gl.uniform1f(u.A, e * hush * .8 * (1 - .9 * (S.mk.near || 0) * (1 - wide))); gl.uniform3fv(u.K, RGB[s.c]);
     gl.uniformMatrix3fv(u.M, false, spin(t * (1 + .1 * k) + k, .5 + t * .5 + k * .8)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
@@ -718,7 +734,7 @@ function frame(dt) {
     to(fbo[0]); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.blendFunc(gl.ONE, gl.ONE); lines(1);
     gl.disable(gl.BLEND); pass(fbo[0], fbo[1], 1, 0); pass(fbo[1], fbo[0], 0, 1); pass(fbo[0], fbo[3], 1, 0); pass(fbo[3], fbo[2], 0, 1); pass(fbo[2], fbo[3], 1.7, 0); pass(fbo[3], fbo[2], 0, 1.7);
     // the picture
-    to(null); { const { p, u } = PG.space; gl.useProgram(p); gl.uniform2f(u.R, W, H); gl.uniform1f(u.hy, cy - HORIZON * U); gl.uniform1f(u.Gr, WORLD * U); gl.uniform1f(u.U, U); gl.uniform1f(u.T, S.clock); gl.uniform1f(u.S, SH); gl.uniform1f(u.X, document.body.classList.contains('bare') ? 0 : 1); gl.uniform1f(u.B, S.breath + (S.kind === 'level' ? .3 : 0)); gl.uniform2f(u.C, cx, cy); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    to(null); { const { p, u } = PG.space; gl.useProgram(p); gl.uniform2f(u.R, W, H); gl.uniform1f(u.hy, cy - HORIZON * U); gl.uniform1f(u.Gr, WORLD * U); gl.uniform1f(u.U, U0); gl.uniform1f(u.T, S.clock); gl.uniform1f(u.S, SH); gl.uniform1f(u.X, document.body.classList.contains('bare') ? 0 : 1); gl.uniform1f(u.B, S.breath + (S.kind === 'level' ? .3 : 0)); gl.uniform2f(u.C, cx, cy); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); drawSolids();
     gl.blendFunc(gl.ONE, gl.ONE); { const { p, u } = PG.glow; gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fbo[0].t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fbo[2].t); gl.uniform1i(u.A, 0); gl.uniform1i(u.Bb, 1); gl.uniform1f(u.X, 1); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); lines(0);
@@ -726,7 +742,7 @@ function frame(dt) {
     ctx2.setTransform(dpr, 0, 0, dpr, 0, 0); ctx2.fillStyle = '#05070C'; ctx2.fillRect(0, 0, W, H); ctx2.lineWidth = 1.8 * thick;
     for (let i = 4; i < N; i += 4) { if (pa[i] < .3) continue; ctx2.strokeStyle = `rgb(${at(i).map(c => c * 255 | 0)})`; ctx2.beginPath(); ctx2.moveTo(px[i - 4], py[i - 4]); ctx2.lineTo(px[i - 2], py[i - 2]); ctx2.lineTo(px[i], py[i]); ctx2.stroke(); }
   }
-  placeLabels(cam); draft(cam);
+  placeLabels(cam); draft(cam); cosmos();
 }
 
 /* ----------------------------------------------------------------- labels
@@ -755,9 +771,8 @@ function placeLabels(cam) {
   const wideOf = k => { const h = iA(k) + (nA >> 1), a = lens3(cur.x[h], cur.y[h], cur.z[h], [0, 0, 0])[0]; return Math.abs(a - lens3(cur.x[N - 1 - h], cur.y[N - 1 - h], cur.z[N - 1 - h], [0, 0, 0])[0]); }, show = S.mk.measure > .5 && S.wild < .05;
   for (let k = 1; k <= 4; k++) { const l = pool['L' + k], v = show ? (wideOf(k) / Math.max(1, wideOf(1))).toFixed(2) : ''; if (l.v !== v) { if ((l.v || '').length !== v.length) l.w = 0; l.v = v; l.b.textContent = v; } }
   // what happens at each crossing, on a leader where there is room for one
-  const roomy = W / 2 > U * 2.35 || S.mk.near > .5, up2 = 1 - tip;
-  for (let j = 0; j < 4; j++) {
-    const n = nodes.find(q => q.j === j), wide = W / 2 > U * 2.35;
+    for (let j = 0; j < 4; j++) {
+    const n = nodes.find(q => q.j === j), wide = W - cx > U * 2.35;
     if (j) put('T' + j, !!n && wide && S.mk.lead > .5 && !!p.lead && (j < p.loops - 1 || folding > .85) && j < p.loops, cx + U * 1.42 + 8, n ? n.y : 0, 0);
     const c = nT + j * nA; put('N' + j, S.mk.near > .5 && tip > .93, Math.min(px[c], px[N - 1 - c]) - 54 * thick - 8, (py[c] + py[N - 1 - c]) / 2, 1);
   }
@@ -766,7 +781,7 @@ function placeLabels(cam) {
   const deg = Math.round(cam.pitch * 180 / PI) + '°'; if (pool.tilt.v !== deg) { pool.tilt.v = deg; pool.tilt.e.textContent = 'tilt ' + deg; pool.tilt.w = 0; } put('tilt', tri1, T.x - 4, T.y + T.r * .62 + 6, 0);
   const inn = !!p.inner && S.t > 5.4, s = .475;
   for (let k = 1; k <= 4; k++) {
-    let on = !!p.loops && k <= p.loops && ready && (k < p.loops || S.step > 5 || folding > .8) && (S.step !== 1 || S.head > .7);
+    let on = !!p.loops && k <= p.loops && ready && (k < p.loops || S.step > 6 || folding > .8) && (p.loops > 1 || S.head > .7);
     if (p.inner && k === 4) { name('L4', S.t > 2, iA(4), nA, true, .15); } else name('L' + k, on, iA(k), nA, k % 2 === 0, [.27, .17, .115, p.measure ? .29 : .4][k - 1]);
     name('X' + k, inn && (U > 250 || k % 3 === 1), iX + (k - 1) * nX / 8, nX / 8, k % 2 === 0, [.27, .17, .115, .4][k - 1] * s);
   }
@@ -798,7 +813,7 @@ function draft(cam) {
   }
   const calm = 1 - clamp(S.wild * 4);
   for (const n of nodes) if (n.j < 4 && calm > 0) { dc.beginPath(); dc.arc(n.x, n.y, 6.5 * thick * mix(1, n.q, .9), 0, TAU); path(.62 * n.a * calm); }
-  if (m.lead > .01 && W / 2 > U * 2.35) for (const n of nodes) if (n.j > 0 && n.j < 4 && pool['T' + n.j].on) { dc.beginPath(); dc.moveTo(n.x + 6.5 * thick, n.y); dc.lineTo(cx + U * 1.42, n.y); path(.34 * m.lead); }
+  if (m.lead > .01 && W - cx > U * 2.35) for (const n of nodes) if (n.j > 0 && n.j < 4 && pool['T' + n.j].on) { dc.beginPath(); dc.moveTo(n.x + 6.5 * thick, n.y); dc.lineTo(cx + U * 1.42, n.y); path(.34 * m.lead); }
   if (m.near > .01 && tip > .9) for (let j = 0; j < 4; j++) { const c = nT + j * nA, y = (py[c] + py[N - 1 - c]) / 2, x = Math.min(px[c], px[N - 1 - c]); dc.beginPath(); dc.moveTo(x - 9 * thick, y); dc.lineTo(x - 54 * thick, y); path(.30 * m.near * smooth(.9, 1, tip)); }
   if (m.measure > .01) for (let k = 1; k <= 4; k++) { const h = iA(k) + (nA >> 1), x0 = px[h], x1 = px[N - 1 - h], y = (py[h] + py[N - 1 - h]) / 2, t = 5 * thick; dc.beginPath(); dc.moveTo(x0, y); dc.lineTo(x1, y); path(.26 * m.measure); dc.beginPath(); for (const x of [x0, x1]) { dc.moveTo(x, y - t); dc.lineTo(x, y + t); } path(.7 * m.measure); }
   dc.restore();
@@ -808,6 +823,129 @@ function draft(cam) {
       else if (d[2] < 0) { dc.beginPath(); dc.arc(T.x, T.y, 5, 0, TAU); path(a, 1); dc.beginPath(); dc.arc(T.x, T.y, 1.6, 0, TAU); dc.fillStyle = col(a); dc.fill(); }                   // toward the viewer
       else { dc.beginPath(); dc.arc(T.x, T.y, 5, 0, TAU); dc.moveTo(T.x - 3.4, T.y - 3.4); dc.lineTo(T.x + 3.4, T.y + 3.4); dc.moveTo(T.x + 3.4, T.y - 3.4); dc.lineTo(T.x - 3.4, T.y + 3.4); path(a, 1); } }   // away
   }
+}
+
+/* --------------------------------------------------------- the universe
+   Beside the figure, the same story as a physics textbook tells it: a block of spacetime with time
+   running upward, to scale, from the Big Bang to now. Its outline is the measured expansion of the
+   universe. Inside it each level is a cup opening where that level first appears, as wide against the
+   last as its loop is in the Ontograph, so that the slice at the top, now, is four rings one inside
+   another. Sources for the dates are in the README. Times are in billions of years. */
+const AGE = 13.787, OM = .315, OL = 1 - OM, HUB = 67.4 / 977.8;
+const expansion = t => (OM / OL) ** (1 / 3) * Math.sinh(1.5 * Math.sqrt(OL) * HUB * t) ** (2 / 3);  // size of the universe against now
+const EVENTS = [
+  { id: 'bang', name: 'Big Bang', t: 0, w: 0, c: 0 },
+  { id: 'matter', name: 'matter', when: '380,000 years', t: .00038, w: 1, c: 1 },
+  { id: 'stars', name: 'stars', when: '200 million', t: .2 },
+  { id: 'planets', name: 'planets', when: '1 billion', t: 1 },
+  { id: 'earth', name: 'Earth', when: '9.2 billion', t: AGE - 4.54 },
+  { id: 'life', name: 'life', when: '9.6 billion', t: AGE - 4.2, c: 2 },
+  { id: 'oxygen', name: 'oxygen', when: '11.4 billion', t: AGE - 2.4, minor: true },
+  { id: 'cells', name: 'complex cells', when: '12.1 billion', t: AGE - 1.7, minor: true },
+  { id: 'mind', name: 'mind', when: '13.3 billion', t: AGE - .525, c: 3 },
+  { id: 'now', name: 'now', when: '13.8 billion', t: AGE },
+].map(e => ({ w: 1 + e.t, ...e }));
+const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
+// The hand of the clock, w: from 0 to 1 it runs from one second to the first atoms, by powers of ten; after that a billion years to the unit.
+const ageOf = w => w >= 1 ? Math.min(AGE, w - 1) : .00038 * 10 ** (13.08 * (w - 1));
+const hand = t => { const k = plan().chart; if (!k) return 1 + AGE; let j = 0; while (j < k.length - 1 && t >= k[j + 1][0]) j++; if (t <= k[0][0]) return k[0][1]; const a = k[j], b = k[j + 1]; return b ? mix(a[1], b[1], (t - a[0]) / (b[0] - a[0])) : a[1]; };
+const reading = w => { if (w <= 0) return '0 years'; const n = (v, u) => `${v} ${u}${v === '1' ? '' : 's'}`, two = v => { const k = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return (Math.round(v / k) * k).toLocaleString('en-US'); };
+  if (w <= 1) { const s = 10 ** (13.08 * w); return s < 60 ? n(two(s), 'second') : s < 3600 ? n(two(s / 60), 'minute') : s < 86400 ? n(two(s / 3600), 'hour') : s < 3.156e7 ? n(two(s / 86400), 'day') : n(w === 1 ? '380,000' : two(s / 3.156e7), 'year'); }
+  const t = ageOf(w); return t < .001 ? n(two(t * 1e9), 'year') : t < .995 ? `${two(t * 1000)} million years` : `${t.toFixed(1)} billion years`; };
+const bang = () => { S.bang = 0; S.w = 0; S.block = S.rule = S.since = 0; S.ev = EVENTS.map(() => 0); };
+function cosmosTick(dt) {
+  const p = plan(); S.side = clamp(S.side + (p.chart ? dt : -dt) / 1.8); S.bang += dt;
+  S.dark = clamp(S.dark + (p.empty && (S.drain || S.bang < .3) ? dt / .7 : -dt / .3));
+  if (!p.chart || S.drain) return;
+  const goal = hand(S.t), d = goal - S.w, v = S.w < 1 ? 1.2 : d < 0 ? 16 : 9; S.w += clamp(d, -v * dt, v * dt); if (S.w < 1 && goal > 1 && S.w > .999) S.w = 1;
+  S.block = clamp(S.block + (p.empty ? -dt / .8 : dt / 2.6)); if (S.bang > 1.6) S.rule = clamp(S.rule + dt / 1.8);
+  S.since = clamp(S.since + (S.w > EV.life.w + .4 ? dt : -2 * dt));
+  EVENTS.forEach((e, k) => S.ev[k] = clamp((S.ev[k] || 0) + (S.w >= e.w - 1e-6 && S.bang > .4 ? dt / .9 : -dt / .3)));
+}
+
+const TILT = .24, SHARE = [1, .68, .49, .37];
+function chartRoom() {
+  const { tight, q } = Z, room = cx1 - 1.04 * U1, low = SH < 330;
+  Z.low = low; Z.y0 = document.querySelector('.bar').offsetHeight + 4; Z.ev = tight ? 12.5 * Math.min(q, 1.2) : clamp(SH * .0245, 12.5, 21); Z.age = tight ? 15 * Math.min(q, 1.4) : low ? 16 : clamp(SH * .042, 20, 34); Z.line = Math.max(.8, Math.min(1.5, SH / 560));
+  box.style.setProperty('--ev', Z.ev.toFixed(1) + 'px'); box.style.setProperty('--age', Z.age.toFixed(1) + 'px');
+  const shown = EVENTS.filter(e => !e.minor || !tight && !low); let words = 0; for (const e of EVENTS) { const l = pool['E' + e.id]; l.b.textContent = tight ? '' : e.when || ''; } for (const e of shown) words = Math.max(words, pool['E' + e.id].e.offsetWidth);
+  const edge = tight ? 8 * q : 20, gap = 12, left = tight ? 27 : 56 * Math.max(1, Z.ev / 13), head = Z.age * 1.15 + (low ? 0 : tight ? 17 : 24) + 8, most = tight ? 32 * q : (room - edge - left - gap - words - 14) / 2;
+  let R = Math.max(26, most); const home = () => { Z.x0 = tight ? edge : Math.max(edge, edge + (room - edge - left - 2 * R - gap - words - 14) * .4); Z.xc = Z.x0 + left + R; };
+  for (let k = 0; k < 4; k++) { home(); Z.yB = Math.min(SH - 26, cy1 - limb((Z.xc - cx1) / U1) * U1 - 18); Z.yT = Z.y0 + head + R * TILT + 6; if (!tight) R = Math.min(most, Math.max(34, (Z.yB - Z.yT) * .3)); }
+  home();
+  Z.R = R; Z.xa = Z.x0 + left - (tight ? 9 : 14); Z.xL = Z.xc + R + gap; Z.words = words; Z.h = Z.yB - Z.yT;
+  // each name on its own line: start level with its ring, then part neighbors that would touch
+  const show = shown, row = Z.ev * (low ? 1.06 : 1.28); for (const e of EVENTS) e.y = Z.yB - Z.h * e.t / AGE; show[0].y += 5; show[show.length - 1].y -= 4;
+  for (let n = 0; n < 200; n++) for (let i = 1; i < show.length; i++) { const over = row - (show[i - 1].y - show[i].y); if (over > 0) { show[i - 1].y += over / 2; show[i].y -= over / 2; } }
+  const under = Math.max(0, show[0].y - (Z.yB + 14)); if (under) for (let i = 0, y = show[0].y - under; i < show.length; i++) { show[i].y = Math.min(show[i].y, y); y = show[i].y - row; }
+  Z.show = new Set(show.map(e => e.id));
+}
+for (const e of EVENTS) { const l = label('E' + e.id, e.name, 'ev', e.c === undefined ? '' : `var(--${NAMES[e.c]})`); l.b = l.e.appendChild(document.createElement('b')); }
+label('age', '', 'age'); label('span', '4 billion years', 'ev');
+// Comoving galaxies: each keeps its place in an expanding whole. They light up at the rate the universe made its stars, most of them early.
+const GALAXIES = Array.from({ length: 170 }, (_, k) => { const h = n => { const v = Math.sin((k + 1) * n) * 43758.5453; return v - Math.floor(v); }; return { line: k % 3 === 0, r: .65 * Math.sqrt(h(12.9898)), a: TAU * h(78.233), t: Math.min(12.8 * (.6 + .4 * h(9.7)), .2 - 2.1 * Math.log(h(39.425) * h(3.7) + 1e-4)) }; });
+const wide = (k, t) => SHARE[k] * expansion(t) * (k < 2 ? 1 : clamp((t - (k === 2 ? EV.life.t : EV.mind.t)) / (k === 2 ? 4.2 : .525)) ** (k === 2 ? .45 : .5));
+
+function cosmos() {
+  const fl = $('flash'), b = S.bang, white = b < .3 ? 0 : b < .36 ? (b - .3) / .06 : b < .55 ? 1 : (1 - clamp((b - .55) / 2.8)) ** 3.2, dark = b < .3 || white === 0 ? glide(S.dark) : 0;
+  const v = white > 0 ? white : dark, tone = white > 0 ? '#fff' : '#000'; if (fl.v !== v) { fl.v = v; fl.style.opacity = v.toFixed(3); fl.style.background = tone; }
+  const A = S.mk.chart || 0, on = A > .5 && S.dark < .5; for (const [k, e] of EVENTS.entries()) { const l = pool['E' + e.id]; if (e.id === 'now') { const t = STEPS[S.step].id === 'here' ? 'you are here' : 'now'; if (l.v !== t) { l.v = t; l.e.firstChild.data = t; l.w = 0; } l.b.hidden = t !== 'now'; }
+    put('E' + e.id, on && Z.show.has(e.id) && S.ev[k] > .1, Z.xL, e.y, 0); }
+  const read = reading(S.w); if (pool.age.v !== read) { pool.age.v = read; pool.age.e.textContent = read; pool.age.w = pool.age.w || 0; } put('age', on && S.rule > .2, Z.tight ? 20 : Z.x0, Z.y0 + Z.age * .55, 0);
+  if (A < .01) { put('span', false); return; }
+
+  const t = ageOf(S.w), { xc, yB, yT, R, xa, line } = Z, Y = q => yB - (yB - yT) * q / AGE, turn = S.clock * .06, cool = '176,206,232', pale = '241,235,221', LV = [0, 1, 2, 3].map(k => RGB[k + 1].map(c => c * 255 | 0).join());
+  const ink = (c, a, w = line) => { dc.strokeStyle = `rgba(${c},${(a * A).toFixed(3)})`; dc.lineWidth = w; dc.stroke(); }, start = () => dc.beginPath();
+  const ring = (q, r, a0 = 0, a1 = TAU) => { const x = R * r; if (x < .3) return; dc.moveTo(xc + x * Math.cos(a0), Y(q) + x * TILT * Math.sin(a0)); dc.ellipse(xc, Y(q), x, x * TILT, 0, a0, a1); };
+  const wall = (k, q0, q1) => { const n = Math.max(2, Math.ceil((q1 - q0) / .2)); for (const s of [-1, 1]) for (let i = 0; i <= n; i++) { const u = i / n, q = q0 + (q1 - q0) * u * u; i ? dc.lineTo(xc + s * R * wide(k, q), Y(q)) : dc.moveTo(xc + s * R * wide(k, q), Y(q)); } };
+  // A numeral: strokes at the left of the stem count fours, strokes at the right count ones.
+  const sign = (x, y, h, n) => { if (!n) { dc.moveTo(x - 1.2, y); dc.lineTo(x + 1.2, y); return; } dc.moveTo(x, y - h / 2); dc.lineTo(x, y + h / 2); for (const [m, s] of [[n >> 2, -1], [n & 3, 1]]) for (let i = 0; i < m; i++) { const Yy = y - h / 2 + h * [0, .5, 1][i]; dc.moveTo(x, Yy); dc.lineTo(x + s * h * .42, Yy); } };
+  dc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // the light of the beginning, drawn back into a point
+  { const u = clamp((b - .5) / 3.2), r = mix(Math.max(W, H) * .8, 13 * line, 1 - (1 - u) ** 3), a = mix(.95, .8, u) * (S.ev[0] || 0), g = dc.createRadialGradient(xc, yB, 0, xc, yB, r); g.addColorStop(0, `rgba(255,250,238,${a * A})`); g.addColorStop(.22, `rgba(255,226,196,${a * A * .34})`); g.addColorStop(1, 'rgba(228,87,76,0)'); dc.fillStyle = g; dc.fillRect(xc - r, yB - r, 2 * r, 2 * r); }
+  dc.save(); dc.beginPath(); dc.rect(0, 0, W, SH - 2); dc.clip(); dc.lineCap = 'butt';
+
+  // the time axis
+  const top = S.rule * AGE, gh = Z.tight ? 7.5 : clamp(Z.h / AGE * .42, 7, 13), skip = Z.h / AGE < gh * 1.5 ? 2 : 1, gx = xa - 6 - gh * .42;
+  start(); dc.moveTo(xa, yB); dc.lineTo(xa, Y(top)); for (let g = 0; g <= 13 && g <= top; g++) { dc.moveTo(xa, Y(g)); dc.lineTo(xa + (g % 5 ? 3 : 6), Y(g)); } ink(cool, .5, line * .8);
+  for (const lit of [0, 1]) { start(); for (let g = 0; g <= 13 && g <= top; g += skip) if ((g <= t + .02) == lit) sign(gx, Y(g), gh, S.rule < 1 && top - g < 2.4 ? (Math.floor(S.clock * 22) * 7 + g * 5) % 14 : g); ink(lit ? pale : cool, lit ? .8 : .34, line * .8); }
+
+  // all of time, faint: the block is there from the first, and the present lights it as it climbs
+  const B = glide(S.block) * AGE;
+  if (B > .1) { start(); for (let g = 1; g <= 13 && g <= B; g++) ring(g, expansion(g)); if (B > AGE - .01) ring(AGE, 1); ink(cool, .11, line * .8); start(); wall(0, 0, B); ink(cool, .22, line * .8); }
+  if (t > .02) {
+    start(); for (let g = 1; g <= t; g++) ring(g, expansion(g), 0, PI); ink(cool, .30, line * .8);
+    start(); for (let k = 0; k < 10; k++) { const a = turn + k * TAU / 10, c = Math.cos(a), s1 = Math.sin(a) * TILT; for (let i = 0; i <= 14; i++) { const q = t * (i / 14) ** 1.6, r = R * expansion(q); i ? dc.lineTo(xc + r * c, Y(q) + r * s1) : dc.moveTo(xc, yB); } } ink(cool, .11, line * .7);
+    // worldlines of galaxies, each carried outward and turned slowly with the block
+    const at3 = (g, q) => { const r = R * expansion(q) * g.r, a = g.a + turn; return [xc + r * Math.cos(a), Y(q) + r * TILT * Math.sin(a)]; };
+    start(); for (const g of GALAXIES) if (g.line && g.t < t) { const n = Math.ceil((t - g.t) / 1.6) + 1; for (let i = 0; i <= n; i++) { const o = at3(g, mix(g.t, t, i / n)); i ? dc.lineTo(...o) : dc.moveTo(...o); } } ink(pale, .13, line * .6);
+    for (const g of GALAXIES) if (g.t < t) { const o = at3(g, g.t), fresh = clamp(1 - (t - g.t) / 1.1), z = line * (1.1 + 1.6 * fresh); dc.fillStyle = `rgba(${pale},${((.42 + .55 * fresh) * A).toFixed(2)})`; dc.fillRect(o[0] - z / 2, o[1] - z / 2, z, z); }
+    dc.fillStyle = `rgba(${pale},${(.62 * A).toFixed(2)})`; for (const g of GALAXIES) if (g.t < t) { const o = at3(g, t); dc.fillRect(o[0] - line * .5, o[1] - line * .5, line, line); }
+  }
+  // each level is a cup that opens where the level begins
+  const born = [0, EV.matter.t, EV.life.t, EV.mind.t];
+  for (let k = 0; k < 4; k++) if (t > born[k] + .004) { start(); wall(k, born[k], t); ink(LV[k], .15, line * 4.5); ink(LV[k], .92, line * 1.15); }
+  // the present
+  for (let k = 0; k < 4; k++) if (t > born[k] + .004) { start(); ring(t, wide(k, t)); if (k === 0) { dc.fillStyle = `rgba(${cool},${.07 * A})`; dc.fill(); } ink(LV[k], .22, line * 4); ink(LV[k], .98, line * 1.25); }
+  if (t > .3) for (const big of [0, 1]) { const r = R * expansion(t), n = 48, in1 = r + 3.5 * line, out1 = in1 + (big ? 5.5 : 2.5) * line; start(); for (let i = 0; i < n; i++) if ((i % 12 === 0) == big) { const a = i / n * TAU - turn * 1.6, c = Math.cos(a), k = Math.sin(a) * TILT; dc.moveTo(xc + in1 * c, Y(t) + in1 * k); dc.lineTo(xc + out1 * c, Y(t) + out1 * k); } ink(pale, (big ? .8 : .42) * clamp((r - 9) / 16), line * .8); }
+  if (t > EV.earth.t) { start(); dc.moveTo(xc, Y(EV.earth.t)); dc.lineTo(xc, Y(t)); ink(pale, .9, line); }                  // one world among them all, and from here the story is local
+  // what began, and when
+  EVENTS.forEach((e, k) => { const s = glide(S.ev[k] || 0); if (s < .01 || !Z.show.has(e.id)) return; const c = e.c === undefined ? pale : LV[e.c], r = expansion(e.t), y = Y(e.t), x = xc + R * r, d = e.y - y, bend = Math.min(Math.abs(d), Z.xL - 7 - x), end = Z.xL - 4;
+    if (e.t && e.id !== 'now') { start(); ring(e.t, r); ink(c, .72 * s); if (e.id === 'earth') { start(); dc.arc(xc, y, 2.6 * line, 0, TAU); dc.fillStyle = `rgba(${pale},${s * A})`; dc.fill(); } }
+    if (s < 1 && e.t) { start(); ring(e.t, r * (1 + .5 * s)); ink(c, .8 * (1 - s)); }
+    start(); const run = mix(x, end, s); dc.moveTo(x + (e.t < .001 ? 5 : 0), y); if (bend > .5) dc.lineTo(Math.min(run, x + bend), y + d * clamp((run - x) / Math.max(bend, 1))); if (run > x + bend) dc.lineTo(run, e.y); ink(c, .5, line * .8);
+    if (e.t > .1) { start(); dc.moveTo(xa + 7, y); dc.lineTo(Math.max(xa + 7, xc - R * r - 3), y); dc.setLineDash([1.5, 3.5]); ink(c, .4 * s, line * .8); dc.setLineDash([]); } });
+  // the hand of the clock
+  if (t < AGE - .001 && S.block > .02) { const y = Y(t); start(); dc.moveTo(xa, y); dc.lineTo(Z.xL - 4, y); ink(pale, .34, line * .7); start(); dc.moveTo(xa - 1, y); dc.lineTo(xa - 6, y - 3); dc.lineTo(xa - 6, y + 3); dc.closePath(); dc.fillStyle = `rgba(${pale},${.95 * A})`; dc.fill(); }
+  // four billion years from Earth to mind: beside the axis, or on a slim chart between the two names
+  const e0 = EV.earth.t, slim = Z.tight, l = pool.span; if (l.slim !== slim) { l.slim = slim; l.e.innerHTML = slim ? '4 billion<br>years' : '4 billion years'; l.e.style.lineHeight = slim ? 1.15 : 1; l.w = 0; } if (!l.w) { l.w = l.e.offsetWidth; l.h = l.e.offsetHeight; }
+  const y0 = slim ? EV.earth.y : Y(e0), y1 = slim ? EV.mind.y : Y(EV.mind.t), fits = slim ? EV.life.y - y1 > l.h + Z.ev * 1.3 : y0 - y1 > l.w + 6, sx = slim ? Z.xL - 5 : gx - gh * .42 - 8, far = mix(y0, y1, clamp((t - e0) / (EV.mind.t - e0))), m1 = fits ? glide(S.since) : 0;
+  if (m1 > 0) { start(); dc.moveTo(sx, y0); dc.lineTo(sx, far); if (!slim) for (const y of [y0, far]) { dc.moveTo(sx - 3, y); dc.lineTo(sx + 3, y); } ink(pale, .75 * m1, line); }
+  const say = on && fits && S.w >= EV.mind.w - .01; if (l.on !== say) { l.on = say; l.e.classList.toggle('on', say); }
+  if (say) l.e.style.transform = slim ? `translate(${(sx + 6).toFixed(1)}px,${((EV.life.y + y1) / 2 - l.h / 2).toFixed(1)}px)` : `translate(${(sx - 6 - l.h / 2 - l.w / 2).toFixed(1)}px,${((y0 + y1) / 2 - l.h / 2).toFixed(1)}px) rotate(-90deg)`;
+  // the same reading in the other numerals: years since the beginning, in base four, a pair of places to a sign
+  if (!Z.low && S.rule > .2) { const q = Z.tight ? 11 : Z.age * .62, h = Z.tight ? 8 : Z.age * .42, y = Z.y0 + Z.age * 1.15 + h * .9; let n = Math.round(t * 1e9); start(); for (let i = 8; i >= 0; i--) { sign((Z.tight ? 20 : Z.x0) + h * .42 + 1 + i * q, y, h, n % 16); n = Math.floor(n / 16); } ink(cool, .7, line * .85); }
+  dc.restore();
 }
 
 /* --------------------------------------------------------- words and hands */
@@ -833,7 +971,7 @@ const hold = () => { S.held = true; if (S.playing) play(false); };
 const ticks = [];
 for (const [a, b, name] of MOVEMENTS) {
   const g = document.createElement('span'); g.title = name;
-  for (let n = a; n <= b; n++) { const t = document.createElement('button'); t.type = 'button'; t.innerHTML = '<i></i>'; if (n < 5) t.style.setProperty('--c', `var(--${NAMES[n - 1]})`); t.setAttribute('aria-label', `${n}. ${name}: ${STEPS[n].title}`); t.title = `${n}. ${STEPS[n].title}`; t.onclick = () => go(n); g.append(t); ticks[n] = t; }
+  for (let n = a; n <= b; n++) { const t = document.createElement('button'); t.type = 'button'; t.innerHTML = '<i></i>'; if (n > 1 && n < 6) t.style.setProperty('--c', `var(--${NAMES[n - 2]})`); t.setAttribute('aria-label', `${n}. ${name}: ${STEPS[n].title}`); t.title = `${n}. ${STEPS[n].title}`; t.onclick = () => go(n); g.append(t); ticks[n] = t; }
   $('ticks').append(g);
 }
 function marks() {
@@ -863,14 +1001,16 @@ $('stage').addEventListener('pointercancel', () => grab = null);
 function resize() {
   W = innerWidth; H = innerHeight; SH = $('stage').clientHeight; dpr = Math.min(devicePixelRatio || 1, 2);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); pen.width = cv.width; pen.height = cv.height; targets();
-  const top = 46, h = SH - top; U = Math.min(W * .43, h * .362); cx = W / 2; cy = top + h * .41;
+  const top = 46, h = SH - top; U0 = U = Math.min(W * .43, h * .362); cx0 = cx = W / 2; cy0 = cy = top + h * .41;
+  Z.tight = cx0 - 1.04 * U0 < 340 && (W - 354) / 2.06 < .9 * U0; Z.q = clamp(W / 390, 1, 1.5);
+  const need = Z.tight ? 150 * Z.q : clamp(W * .32, 350, 420); U1 = Math.min(U0, (W - need - 4) / 2.06); cx1 = Math.max(cx0, need + 1.03 * U1); cy1 = cy0 + .55 * (U0 - U1);
   thick = clamp(U / 165, .9, 2.4); nameSize = clamp(U * .078, 12.5, 30);
   for (const [k, v] of [['name', nameSize], ['inner', clamp(U * .05, 10, 20)], ['note', clamp(U * .088, 14.5, 32)], ['kan', clamp(U * .085, 11, 30)], ['kokoro', U * .27]]) box.style.setProperty('--' + k, v.toFixed(1) + 'px');
-  for (const k in pool) pool[k].w = 0;
+  chartRoom(); for (const k in pool) pool[k].w = 0;
   S.camFrom = null; if (S.cam) frame(0);
 }
 addEventListener('resize', () => { resize(); if ($('cap').firstChild && !document.body.classList.contains('bare')) fit(); });
-if (document.fonts) document.fonts.ready.then(() => { for (const k in pool) pool[k].w = 0; if ($('cap').firstChild) fit(); if (still) frame(0); });
+if (document.fonts) document.fonts.ready.then(() => { chartRoom(); for (const k in pool) pool[k].w = 0; if ($('cap').firstChild) fit(); if (still) frame(0); });
 
 /* -------------------------------------------------------------------- run */
 let manual = false, last = 0;
@@ -880,7 +1020,7 @@ function loop(now) {
 }
 // A handle for tests, filming and lectures: step the clock by hand, or count how often the line crosses itself on screen.
 window.ontograph = {
-  steps: STEPS.map(s => s.id), state: S, go, build: shape, sizes: { N, nT, nA, nX, D },
+  steps: STEPS.map(s => s.id), state: S, go, build: shape, sizes: { N, nT, nA, nX, D }, universe: { AGE, expansion, events: EVENTS, age: () => ageOf(S.w), chart: Z },
   manual(on = true) { manual = on; },
   advance(sec, fps = 60) { for (let k = 0, n = Math.round(sec * fps); k < n; k++) { tick(1 / fps); const c = camera(); if (k === n - 1) layout2d(c); } frame(0); },
   screen() { return { x: [...px], y: [...py], a: [...pa], near: [...pq] }; },
@@ -888,7 +1028,7 @@ window.ontograph = {
 if (self !== top) $('home').removeAttribute('href');                                             // shown inside another page: no front page to go back to
 initGL(); resize();
 const fromHash = () => Math.max(0, STEPS.findIndex(s => s.id === location.hash.slice(1)));
-go(fromHash(), true); if (!still) { const p = plan(); if (S.step && !p.cycle) S.t = 0; }
+go(fromHash(), true); if (!still) { const p = plan(); if (S.step && !p.cycle) S.t = 0; if (p.chart) { S.w = hand(0); S.ev = EVENTS.map(e => S.w >= e.w ? 1 : 0); } if (p.empty) bang(); }
 addEventListener('hashchange', () => { const n = fromHash(); if (n !== S.step) go(n); });
 if (still) frame(0); else requestAnimationFrame(t => { last = t; loop(t); });
 }
