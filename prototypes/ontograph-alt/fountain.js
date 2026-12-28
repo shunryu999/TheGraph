@@ -4,6 +4,11 @@ const Fountain = (() => {
   'use strict';
   const {clamp,mix,ease} = Thread;
   const gold='#F9F0D4', ink='#ECE6D8', red='#E8765C';
+  // A single continuous gradient, with the changes concentrated at
+  // the transitions. Champagne stays in the specular line and the spray.
+  const lights=['#ff7c83','#ffb865','#76f6b4','#8bdeff'];
+  const shades=['#ff3040','#ff562d','#ff741e','#ff8620','#ff9521',
+    '#ffd12d','#bded44','#6ced57','#23ed86','#29e8a6','#34e4d6','#41d9fa','#4bcaff'];
   const tau=2*Math.PI;
   const serif='"Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif';
   const jp='"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif';
@@ -23,7 +28,7 @@ const Fountain = (() => {
   }
 
   function geometry(s,w,h,quality) {
-    const res = s.extra>2 ? 104 : quality ? 288 : 208;
+    const res = s.extra>2 ? 96 : quality ? 180 : 124;
     const model=Thread.build(s,res);
     const shape=Thread.screen(model,s,w,h);
     const {path,inEnd,outStart}=shape;
@@ -33,8 +38,9 @@ const Fountain = (() => {
     // Arc length, measured from the first bend, keeps the spray moving
     // from the right lead all the way across the footprint of the drawing.
     let start=0, end=path.length-1;
-    while (start<inEnd && path[start].x>w+unit*40) start++;
-    while (end>outStart && path[end].x<-unit*40) end--;
+    const outside=p=>p.x>w+unit*32 || p.x<-unit*32 || p.y<-unit*32 || p.y>h+unit*32;
+    while (start<inEnd && outside(path[start+1]))start++;
+    while (end>outStart && outside(path[end-1]))end--;
     const head=mix(path[start].l,path[end].l,s.trace);
     while(end>start && path[end].l>head) end--;
     for (let i=start;i<=end;i++) {
@@ -51,9 +57,10 @@ const Fountain = (() => {
       const widen=.79+.39*Math.sin(f*4.3+1.1)+.2*Math.sin(f*8.3-.2*travel)+.16*Math.cos(1.8*u+travel);
       const spread = (.76+.42*nearness)*(.66+.55*widen)*(1+1.34*r*r);
       const core = .76+.24*Math.sin(3.7*f+.46*Math.cos(5.17*u+travel));
-      const narrow = p.id>=4 && i<=outStart ? .59-.20*s.knot : 1;
+      const narrow = p.id>=4 && i<=outStart ? .57-.25*s.knot : 1;
       p.nx=-dy*inv; p.ny=dx*inv;
       p.f=f; p.near=nearness;
+      p.color=Math.round(p.phase*4);
       p.rad=unit*spread*narrow*s.flow;
       p.a=Math.sin(3.3*f+.73*Math.cos(4*u-travel));
       p.b=Math.cos(6.31*f+.68*Math.sin(2*f-.74*travel));
@@ -66,7 +73,7 @@ const Fountain = (() => {
         const curvature = Math.hypot(a.nx-b.nx,a.ny-b.ny)/(b.l-a.l||1);
         p.rad /= 1+curvature*6*unit;
       }
-      const sway=p.rad*(1.59*p.a+.84*p.b+1.4*p.c);
+      const sway=p.rad*(.56*p.a+.42*p.b+.67*p.c);
       p.x+=p.nx*sway;
       p.y+=p.ny*sway;
     }
@@ -79,7 +86,7 @@ const Fountain = (() => {
     c.save();
     c.lineCap='round';
     c.lineJoin='round';
-    const bright='#fff9e8', shadow='#8EB0BE', pale='#d1e3e4';
+    const bright='#fff9e8';
     // Split for the moment of rupture. Keep the break in every strand.
     function stroke(lo,hi,color,width,alpha,style,j=0) {
       let down=false;
@@ -104,24 +111,70 @@ const Fountain = (() => {
       c.stroke();
     }
     const dense=s.knot>0 && s.extra>2;
-    const airy=dense ? 7 : quality ? 22 : 15;
-    for(let j=0;j<airy;j++) {
-      const a=j/airy;
-      stroke(start,end,j%4===0 ? gold:shadow,.47+.38*(j%3),.073+.119*a,
-        11.2-7.7*a,j+6);
+    // Use the colour of the local arc. A screen-space radial gradient
+    // would paint the crossing incorrectly as soon as the camera moved.
+    let lo=start;
+    while(lo<end){
+      let hi=lo+1;
+      while(hi<end && path[hi].color===path[lo].color &&
+          (path[hi].id>=4)===(path[lo].id>=4))hi++;
+      const p=path[lo], folded=p.id>=4, shade=shades[p.color];
+      const amp=folded ? .50-.26*s.knot : 1;
+      const spread=folded ? .65 : 1;
+      const bright=folded && dense?'#ce66a4':shade;
+      c.lineCap='butt';
+      if(!folded || !dense) {
+        stroke(lo,hi,shade,32*spread,.043*amp,0);
+        stroke(lo,hi,shade,20*spread,.092*amp,0);
+        stroke(lo,hi,shade,12*spread,.16*amp,0);
+      }
+      const count=folded?4:quality?14:10;
+      for(let j=0;j<count;j++) {
+        const a=j/count;
+        stroke(lo,hi,j%5===0 ? gold:bright,.52+.36*(j%3),.084+.13*a,12-7*a,j+6);
+      }
+      stroke(lo,hi,bright,6.2*spread,.42*amp,0);
+      stroke(lo,hi,bright,3.96*spread,.85*amp,0);
+      stroke(lo,hi,bright,2.46*spread,folded && dense ? .66 : .95,0);
+      lo=hi;
     }
-    for(let j=0;j<(dense?4:10);j++){
-      stroke(start,end,j%3? pale:gold,.68+.19*(j%4),.22,3.5-.19*j,j+36);
+    c.lineCap='round';
+    // Split the outer filaments into loose, independently vibrating ends.
+    if(s.knot) {
+      for(let j=0;j<13;j++) {
+        c.beginPath();
+        let pen=false;
+        for(let i=start;i<=end;i++) {
+          const p=path[i];
+          if(!p.fray || Math.sin(p.l/g.d*4.3+j*.91+s.time*.6)<-.33) {
+            pen=false;
+            continue;
+          }
+          const wind=Math.sin(p.f*(3.1+.12*j)+j*1.83+s.time*.61);
+          const n=unit*p.fray*(wind*(21+2.5*j)+p.b*6);
+          const x=p.x+p.nx*n,y=p.y+p.ny*n;
+          if(pen)c.lineTo(x,y);
+          else c.moveTo(x,y);
+          pen=true;
+        }
+        c.globalAlpha=(.26+.18*Math.sin(j))*s.knot;
+        c.lineWidth=unit*(.57+.31*(j%3));
+        c.strokeStyle=[gold,'#ffc5c6','#69cdff'][j%3];
+        c.stroke();
+      }
     }
-    stroke(start,end,shadow,4.6,.21,0);
-    stroke(start,end,ink,1.68,.68,0);
-    stroke(start,end,bright,.79,.94,0);
-    if(s.extra && s.knot) {
-      const lo=g.join,hi=g.outStart;
-      stroke(lo,hi,'#BF432E',4,.63*s.knot,0);
-      stroke(lo,hi,red,1.8,s.knot,0);
-      stroke(lo,hi,'#FFCE9B',.67,.88*s.knot,0);
+    for(let j=0;j<(dense?1:5);j++) {
+      stroke(start,end,j%3? '#ffecd2':gold,.60+.085*(j%4),.20,3.7-.16*j,j+36);
     }
+    function highlight(lo,hi) {
+      stroke(lo,hi,ink,1.24,.56,0);
+      stroke(lo,hi,bright,.68,.92,0);
+    }
+    if(dense){
+      highlight(start,g.join);
+      highlight(g.returnAt,end);
+      stroke(g.join,g.returnAt,gold,.66,.43,0);
+    } else highlight(start,end);
     // Alternating ribbons of specular highlights, brightest on the near arc.
     for (let j=0;j<5;j++) {
       c.beginPath();
@@ -129,19 +182,39 @@ const Fountain = (() => {
       for(let i=start+1;i<=end;i++){
         const p=path[i],a=path[i-1];
         const band=Math.floor(4.99*clamp((.35+.65*p.near)*p.shine));
-        if(band!==j || p.gap || a.gap)continue;
+        if(band!==j || p.gap || a.gap || (dense && p.id>=4))continue;
         if(last!==i-1)c.moveTo(a.x,a.y);
         c.lineTo(p.x,p.y);
         last=i;
       }
-      c.strokeStyle=j<=1?'#36464B':bright;
-      c.globalAlpha=[.50,.36,.29,.45,.71][j]*s.thread;
-      c.lineWidth=unit*[3.4,2.8,1.6,2.4,3.6][j];
+      c.strokeStyle=j<=1?'#140627':bright;
+      c.globalAlpha=[.42,.27,.16,.35,.56][j]*s.thread;
+      c.lineWidth=unit*[3.7,2.8,1.25,1.8,2.49][j];
       c.stroke();
     }
     // Subpixel capillaries split and rejoin the brighter core.
-    for(let j=0;j<(dense?2:6);j++) {
-      stroke(start,end,j%2?gold:bright,.53,.48,.9+j*1.3,j+51);
+    for(let j=0;j<(dense?1:5);j++) {
+      stroke(start,end,j%2?gold:bright,.54,.41,.9+j*1.3,j+51);
+    }
+    // A short occlusion at each crossing separates the two arms in
+    // elevation. The nearer arm alternates as the helix changes phase.
+    if(s.angle>78) {
+      const k=ease((s.angle-78)/12);
+      for(let i=1;i<4;i++){
+        const seam=i%2?g.inEnd+i*g.resolution:g.outStart-i*g.resolution;
+        const index=seam+Math.round(.053*g.resolution);
+        const span=Math.ceil(g.resolution*.115);
+        const lo=index-span, hi=index+span;
+        const gradient=c.createLinearGradient(path[lo].x,path[lo].y,path[hi].x,path[hi].y);
+        gradient.addColorStop(0,'#02031300');
+        gradient.addColorStop(.40,'#020313');gradient.addColorStop(.60,'#020313');
+        gradient.addColorStop(1,'#02031300');
+        stroke(lo,hi,gradient,12,.85*k,0);
+        const color=c.createLinearGradient(path[lo].x,path[lo].y,path[hi].x,path[hi].y);
+        for(let j=lo;j<=hi;j++)color.addColorStop((j-lo)/(hi-lo),shades[path[j].color]);
+        stroke(lo,hi,color,5.2,.94*k,0);
+        stroke(lo,hi,bright,1.24,.84*k,0);
+      }
     }
     if (s.pull>0 || s.trace<1) {
       c.fillStyle=gold;
@@ -150,6 +223,14 @@ const Fountain = (() => {
       for(let i=start;i<=end;i++){
         if(!path[i].gap && (path[i-1]?.gap || path[i+1]?.gap || (i===end && s.trace<1))) {
           disc(c,path[i].x,path[i].y,(3+2*s.pull)*unit);
+          if(s.pull>0){
+            const p=path[i],sign=path[i-1]?.gap?1:-1;
+            for(let j=0;j<21;j++){
+              const q=(s.time*.63+j*.37)%1;
+              const length=(10+24*q)*unit*s.pull;
+              disc(c,p.x+length*Math.sin(2.4*j)*.74,p.y+sign*length*(.6+.57*Math.cos(j)),(.42+1.18*(1-q))*unit);
+            }
+          }
         }
       }
       c.fill();
@@ -178,7 +259,7 @@ const Fountain = (() => {
     if(end<=start)return;
     const lo=path[start].l, hi=path[end].l;
     const period = 24*d;
-    const total=quality ? drops.length : 2360;
+    const total=quality ? drops.length : 2450;
     c.save();
     for(let layer=0;layer<4;layer++) {
       c.beginPath();
@@ -188,6 +269,7 @@ const Fountain = (() => {
         const first=at+Math.ceil((lo-at)/period)*period;
         for(let pt=first;pt<=hi;pt+=period) {
           const p=sample(g,pt);
+          if(s.knot && pt>path[g.join].l && pt<path[g.returnAt].l && b.size<.8*s.knot)continue;
           if(!p)continue;
           const wobble=Math.sin(s.time*b.speed*1.4+b.breeze);
           const dist=b.scatter*(27+layer*7+wobble*13)+1.6*wobble;
@@ -202,21 +284,31 @@ const Fountain = (() => {
       c.globalAlpha=[.86,.69,.47,.28][layer]*s.thread;
       c.fill();
     }
-    // The one vermilion bead belongs to the viewer. It traverses the entire
-    // thread in the reveal, so a crossing can be followed without a legend.
+    // A larger travelling pearl makes the two directions unambiguous.
+    // It crosses both edges of the frame and never jumps at the turn.
     if(s.mark>0){
-      const t=(s.time*.073)%1;
-      const pos=path[g.inEnd].l + t*(path[g.outStart].l-path[g.inEnd].l);
-      const p=sample(g,pos);
-      if(p) {
-        c.globalAlpha=s.mark;
+      const t=((s.travel??s.time)%10.5+10.5)%10.5/10.5;
+      const pos=mix(lo,hi,t);
+      const tail=Math.min(g.factor*.78,unit*119);
+      c.globalCompositeOperation='lighter';
+      for(let j=32;j>=0;j--){
+        const at=pos-tail*j/32;
+        if(at<lo)continue;
+        const p=sample(g,at);
+        if(!p)continue;
+        c.globalAlpha=(1-j/33)*s.mark;
         c.beginPath();
-        disc(c,p.x,p.y,5*unit);
-        c.fillStyle=red;
+        disc(c,p.x,p.y,(3-j*.082)*unit);
+        c.fillStyle='#ffb02b';
         c.fill();
-        c.strokeStyle='#FFDDC2';
-        c.lineWidth=1.1*unit;
-        c.stroke();
+        if(j===0) {
+          Space.light(c,p.x,p.y,26*unit,'#ffb23f',.88*s.mark);
+          c.globalAlpha=s.mark;
+          c.fillStyle='#fffcec';
+          c.beginPath();disc(c,p.x,p.y,5*unit);c.fill();
+          c.strokeStyle=gold;c.lineWidth=unit;
+          c.beginPath();disc(c,p.x,p.y,8.4*unit);c.stroke();
+        }
       }
     }
     c.restore();
@@ -264,11 +356,15 @@ const Fountain = (() => {
       c.textAlign='left';
       c.font=Math.round(17*fs)+'px '+serif;
       ['Energy','Matter','Life','Mind'].forEach((name,i)=>{
-        const p = path[inEnd+resolution*i+Math.round(resolution*(s.angle>45?.75:.66))];
+        const offset=[-.19,-.079,.058,.188][i];
+        const u=.5+(s.angle>45?0:(i%2?offset:-offset));
+        const j=Math.round(resolution*(i+u));
+        const p=path[i%2?inEnd+j:g.outStart-j];
+        c.strokeStyle=lights[i];c.fillStyle=lights[i];
         const x=Math.min(w-69*fs,cx+factor*1.39);
-        const y=s.angle>45?p.y:cy+factor*(i*.246-.87);
+        const y=s.angle>45?p.y:cy+factor*(i*.355-.625);
         c.beginPath();
-        c.moveTo(p.x+5*fs,p.y);
+        c.moveTo(p.x+6*fs,p.y);
         c.lineTo(x-9*fs,y);
         c.stroke();
         c.fillText(name,x,y);
@@ -277,7 +373,7 @@ const Fountain = (() => {
     c.restore();
   }
   function paint(c,s,w,h,quality=true) {
-    c.clearRect(0,0,w,h);
+    Space.paint(c,s,w,h);
     if(!s.thread || !s.trace)return;
     const g=geometry(s,w,h,quality);
     stream(c,g,s,quality);

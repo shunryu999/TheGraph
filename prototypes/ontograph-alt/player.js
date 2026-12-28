@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const {cues,groups,evaluate}=Lesson;
-  const {mix,clamp,ease}=Thread;
+  const {clamp}=Thread;
   const last=cues.length-1;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const pad=n=>String(n).padStart(2,'0');
@@ -17,6 +17,7 @@
   let index=0, elapsed=0, time=0, speed=0, angle=null;
   // "hold" maintains the current. Explicit Pause freezes even the water.
   let mode='hold', clean=false, dirty=true, lastTime=null;
+  let travel=0;
   let width=0, height=0, ratio=1, hintTimer;
   const stops=[], chapters=[];
   function describe(button,label,tip=label) {
@@ -78,13 +79,8 @@
       else btn.removeAttribute('aria-current');
       btn.classList.toggle('past',i<index);
     }));
-    const art=cue.id==='anamorphosis';
-    $('tilt').hidden=!(art || cue.id==='perspective');
-    stage.classList.toggle('room', ['ambassadors','anamorphosis','practice','perspective','whole'].includes(cue.id));
-    $('axisName').textContent=art?'View':'Tilt';
-    $('axis').setAttribute('aria-label',art?'Painting, from straight on to the right':'Viewing angle in degrees');
-    $('axis').max=art?'100':'90';
-    $('axis').step=art?'1':'.1';
+    $('tilt').hidden=cue.id!=='perspective';
+    stage.classList.toggle('room',cue.id==='perspective');
   }
   function go(i,how='step') {
     index=Math.max(0,Math.min(last,i));
@@ -92,6 +88,7 @@
     angle=null;
     elapsed=how==='hold'||(motion.matches && how==='step') ? move : 0;
     if(how==='step'&&elapsed===move) how='hold';
+    if(index===14 || index===16) travel=elapsed===move ? 2.7 : 0;
     caption();
     setMode(how);
     lastTime=null;
@@ -115,7 +112,8 @@
     // Inverse smoothstep. Resuming the movement picks up at this exact view.
     const v=+$('axis').value, u=v/Number($('axis').max);
     elapsed=cues[index].move*(.5-Math.sin(Math.asin(1-2*u)/3));
-    angle=cues[index].id==='perspective'?v:null;
+    angle=v;
+    travel=motion.matches ? 2.7 : 0;
     setMode('hold');
   }
   function hint(text) {
@@ -143,7 +141,6 @@
       $('readNum').textContent='Step '+pad(index+1)+' of '+pad(cues.length);
       $('readTitle').textContent=cues[index].title;
       $('readNote').textContent=cues[index].note;
-      $('source').hidden=index!==13 && index!==14;
     }
     drawer.showModal();
     drawer.querySelector('.scroll').scrollTop=0;
@@ -167,28 +164,6 @@
     resize();
   }
 
-  // A plane viewed obliquely. Both the men and the skull are in this one
-  // 1000 × 986 reproduction. Rotate the sightline toward the long axis of
-  // the streak, foreshorten it and move the framing toward the floor.
-  function gallery(s) {
-    const frame=$('gallery');
-    frame.hidden=!s.art;
-    $('credit').hidden=!s.art || s.view>.05;
-    if(!s.art)return;
-    const v=s.view, a=.404*v, co=Math.cos(a), si=Math.sin(a);
-    const zoom=Math.min(width*.93/1000,(height-(width<=760 && height>width*.49 ? 60:22))/986);
-    const finish=Math.min(width/117,height/108);
-    const scale=zoom*Math.pow(finish/zoom,v);
-    const squeeze=Math.pow(.11,v), recede=v/1020;
-    const y=mix(493,867,ease(v*1.35));
-    const m=[co*squeeze*scale,si*scale,0,-co*recede,
-      -si*squeeze*scale,co*scale,0,si*recede,
-      0,0,1,0,0,0,0,1];
-    $('painting').style.transform='matrix3d('+m.join(',')+') translate(-500px,'+(-y)+'px)';
-    frame.style.opacity=s.art;
-    $('credit').style.opacity=s.art;
-  }
-
   function resize() {
     width=stage.clientWidth;
     height=stage.clientHeight;
@@ -204,15 +179,12 @@
     if(clean)s.labels=0;
     const shown=Lesson.textAt(s);
     if($('line').textContent!==shown)$('line').textContent=shown;
-    const cluster=ease((s.zoom-1)/.36);
-    canvas.style.maskImage=cluster?'linear-gradient(transparent, black '+(9*cluster)+'%,black '+(100-9*cluster)+'%, transparent)':'none';
-    gallery(s);
     if(!$('tilt').hidden) {
-      const art=cues[index].id==='anamorphosis';
-      const value=art?s.view*100:s.angle;
-      $('axis').value=value;
-      $('angle').textContent=Math.round(value)+(art?'%':'°');
+      $('axis').value=s.angle;
+      $('angle').textContent=Math.round(s.angle)+'°';
     }
+    // Keep following the same drop while a teacher holds a single view.
+    if(s.mark) s.travel=travel;
     Fountain.paint(ctx,s,width,height,width>770 && ratio<1.75);
     dirty=false;
   }
@@ -225,7 +197,11 @@
     if(!dirty && lastTime!==null && now-lastTime<1000/48-1)return;
     const dt=lastTime===null?0:Math.min(.15,(now-lastTime)/1000);
     lastTime=now;
-    if(running||flowing)time+=dt;
+    if(running||flowing) {
+      time+=dt;
+      if(index!==16 || mode==='hold' || elapsed>=cues[index].move)
+        travel+=dt*(running?speeds[speed]:1);
+    }
     if(running){
       const cue=cues[index];
       elapsed+=dt*speeds[speed];

@@ -1,40 +1,39 @@
 # Ontograph-Alt
 
-A teaching companion to the [Ontograph plates](../ontograph-plates/). The Phylograph traces evolution. This piece follows the other movement, **involution**. Twenty stops take about three minutes in continuous play. The animation is silent so the teacher can speak over it.
+A silent teaching companion to the [Ontograph plates](../ontograph-plates/). The Phylograph follows evolution. This piece follows **involution** through twenty stops. Continuous play takes 3 minutes 23 seconds.
 
-Open `index.html` directly, or serve the repository and visit [the local prototype](http://localhost:8000/prototypes/ontograph-alt/). It needs no libraries, font downloads or server requests at runtime. The Pages workflow picks it up at `/ontograph-alt/` after merge. The original plates and their generator are unchanged.
+Open `index.html` directly, or serve the repository and visit [the local prototype](http://localhost:8000/prototypes/ontograph-alt/). No font downloads, libraries or server requests are needed. The site build includes this directory at `/ontograph-alt/`.
 
 ## Leading a session
 
-| Stops | Movement | A question to hold |
+| Steps | What to watch | A question for the room |
 | --- | --- | --- |
-| 01–05 | Involution, Energy, Matter, Life, Mind | Follow the strand coming from the lower right. Where did the new loop come from? |
-| 06–10 | Mind sees Mind, six realms, suffering, the possible break, finding ourselves | Can we see the world we have made while we are inside it? |
-| 11–13 | Meditation on an object, zazen, letting go | What unwinds? Count the folds that remain. |
-| 14–15 | Holbein and anamorphosis | What changes when we move to the right? |
-| 16–18 | Practice, one thread, the whole | Do the apparent crossings survive a quarter turn? |
-| 19–20 | Polishing the mirror, just sitting | Can the fountain run freely without adding another turn? |
+| 01–05 | One line comes in from the lower right. Energy glows red, Matter orange, Life green and Mind light blue. The current leaves at the lower left. | Where did the new loop come from? |
+| 06–07 | The view enters Mind. A smaller drawing appears, followed by the six realms, 六道輪廻, around 心. | How many worlds could we live in, here in this one room? |
+| 08–10 | Pull back. A disturbance in blue travels outward until the whole picture is fraying. After the possible break, return to the intact knot. | What changes when I notice that I’m caught? |
+| 11–13 | A world gathers around an object. During zazen, watch three breaths release the tangle. | What unwinds? |
+| 14–16 | Count the folds that remain. Pick up the gold drop at the right edge and follow it through the crossings. | Which parts of the thread actually touch? |
+| 17 | Tilt forward 90°. The gold drop comes in at upper right, descends the double helix, curls through Mind and climbs back through Life, Matter and Energy. It leaves at upper right. | Where did it ever leave the whole? |
+| 18–20 | The whole, polishing the mirror, and just sitting, 只管打坐. The original view returns. | What do you see now? |
 
-**Right arrow** plays the next movement and holds its shape. **Left arrow** returns to the previous settled view. **Space** plays continuously or freezes playback. The dots and **Chapters** jump to an individual movement. **R** replays a movement, and the speed control cycles through 1×, 1.5×, 2×, 0.5× and 0.75×. With reduced motion enabled, choosing a stop presents its settled view. Play still offers the full animation.
+**Right arrow** plays the next movement and holds its shape. **Left arrow** returns to the previous settled view. **Space** runs or pauses continuous play. A held shape keeps shimmering. Pause freezes the water too. Press **R** to replay a movement. With reduced motion enabled, selecting a step goes straight to the settled view. Play still runs the full animation.
 
-**N** opens the current teaching note. **C** opens the chapter list. **H** hides the interface. Tap the picture or press H to restore it. **F** toggles fullscreen where supported. Use **Home** to reset. At the painting and the 90° reveal, the slider holds any intermediate viewpoint. Try [the turn at 60°](./?step=perspective&angle=60) or [the painting](./?step=ambassadors).
+**C** opens Chapters. **N** opens the teaching note. **H** hides the interface for projection. Tap the picture or press H to restore it. **F** toggles fullscreen where supported. **Home** returns to the opening. The speed button cycles through 1×, 1.5×, 2×, 0.5× and 0.75×.
 
-For travel, make a single-file classroom copy from the repository root. Choose a new output filename.
+On Step 17, drag **Tilt** to hold any intermediate view. Try [the front](./?step=perspective&angle=0), [the turn](./?step=perspective&angle=60) or [the side](./?step=perspective&angle=90). Let the side view run for at least eleven seconds to see the full journey of the drop.
+
+To make a single-file classroom copy, run the following command from the repository root with a new output filename.
 
 ```sh
 python3 tools/export_ontograph.py Ontograph-Alt.html
 ```
 
-## What moves
+## How the animation works
 
-* `thread.js` samples one open curve. A fold grows out of the outgoing part of the preceding turn. At rest the circular parts have unit radius and successive crowns lie at increasing depth. The short bends join the leads to the turns. Their frontal crossing has two distinct depths.
-* Through the reveal the geometry is fixed. A camera rotates forward about the horizontal axis. The viewing distance increases to an orthographic side view, where the four spans are equal and depth increases along the wire. Framing keeps the turns on screen. The red bead follows the thread.
-* `fountain.js` draws fine filaments, short highlights and moving drops along that curve. The dark ground and vermilion accent come from the book. The moving water and near-circular turns are specific to this alternate drawing.
-* `score.js` holds the timing, captions and teaching notes. The rosette is a schematic reading of 六道輪廻 with 心 at its center. The break is a possible outcome. The next stop backs up to the unbroken knot. Zazen releases the additional turns while leaving Energy, Matter, Life and Mind intact.
-* `player.js` handles playback, slides between viewpoints of the same painting and supports direct links by cue ID. Upward and downward extensions are left for a later study.
+- `thread.js` samples an open curve in travel order. Opposite arms project onto complementary halves of the four nested loops. The apparent intersections have distinct depths. At Mind the curve turns smoothly back toward the viewer. The camera tips around the same four paired arcs, easing from a graded frontal perspective to an orthographic side view. The free tails beyond Energy swing around separately to bring both ends to the upper right.
+- `score.js` contains the captions, teaching notes, timing and motion. The wave spreads from Mind toward Energy. Zazen has three 6.5-second cycles. Expansion takes 2.6 seconds and release takes 3.9 seconds. Each release pays out more thread and reduces the distortion.
+- `fountain.js` places colored light, fine filaments, champagne highlights and moving droplets along the curve. The gold drop follows distance along the projected thread, including both leads.
+- `space.js` draws the star field, moving perspective grid and rotating octahedra. The horizon stays level as the Ontograph turns.
+- `player.js` handles playback, step selection, notes, scrubbing and projection. Views from above and below are left for a later study.
 
-## Image and tests
-
-Hans Holbein the Younger, *The Ambassadors*, 1533, [National Gallery, London, NG1314](https://www.nationalgallery.org.uk/paintings/hans-holbein-the-younger-the-ambassadors). The local JPEG is a 1000 × 986 rendition of the [public-domain reproduction via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Holbein-ambassadors.jpg), sourced there to the Web Gallery of Art. The oblique view applies a projective transformation to the full painting. The framing approximates the optical effect in a browser.
-
-After the repository's normal Playwright setup, run `npx playwright test tests/browser/ontograph-alt.spec.js`. The checks cover the shape and depth of the thread, the temporary break, the four remaining folds, controls, the painting and a narrow-screen view.
+After the repository’s Playwright setup, run `npx playwright test tests/browser/ontograph-alt.spec.js`. The tests cover symmetry, phase order, depth and return, both leads, the traveling disturbance, three breaths, the reversible break, playback and mobile controls.

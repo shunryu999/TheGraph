@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#14130f">
+  <meta name="theme-color" content="#030410">
   <meta name="description" content="An animated Ontograph. Follow one thread from energy to mind, through entanglement and zazen, and turn it through ninety degrees.">
   <title>Ontograph-Alt · Involution</title>
   <link rel="icon" href="data:,">
@@ -14,10 +14,12 @@
     <header>
       <button id="home" aria-label="Ontograph-Alt, return to opening" title="Return to opening (Home)">
         <svg viewBox="0 0 48 42" aria-hidden="true" class="mark">
-          <g fill="none" stroke="currentColor" stroke-width="1.4">
-            <path d="M47 40C35 40 32 39 18 32C3 25 7 3 24 3A15 15 0 0 1 24 33C10 33 9 8 24 8A10 10 0 0 1 24 28C16 28 15 13 24 13A5 5 0 0 1 28 21C24 31 16 40 1 40"/>
+          <g fill="none" stroke-width="1.6">
+            <path stroke="#ff6269" d="M1 40Q24 37 32 32a16 16 0 1 0-16 0Q24 37 47 40"/>
+            <circle cx="24" cy="18" r="12" stroke="#ffae57"/>
+            <circle cx="24" cy="18" r="8" stroke="#50f2a6"/>
+            <circle cx="24" cy="18" r="4" stroke="#75dfff"/>
           </g>
-          <circle cx="24" cy="18" r="2.3" fill="var(--accent)"/>
         </svg>
         <span>Ontograph</span><small>Alt</small>
       </button>
@@ -42,10 +44,6 @@
 
     <section class="stage" id="stage" aria-label="Animation">
       <canvas id="thread" role="img" aria-label="The Ontograph, a single flowing line in four folds"></canvas>
-      <div id="gallery" hidden>
-        <img id="painting" src="ambassadors.jpg" width="1000" height="986" alt="Holbein’s The Ambassadors. A long pale shape stretches across the floor between the two men.">
-      </div>
-      <div id="credit" hidden>Hans Holbein the Younger, 1533</div>
     </section>
 
     <section id="caption" aria-live="polite" aria-atomic="true">
@@ -100,9 +98,8 @@
         <div id="readNum"></div>
         <h3 id="readTitle"></h3>
         <p id="readNote"></p>
-        <p id="source" hidden><a href="https://www.nationalgallery.org.uk/paintings/hans-holbein-the-younger-the-ambassadors" target="_blank" rel="noopener">The National Gallery, London · NG1314 ↗</a></p>
         <h4>Teaching with the Ontograph</h4>
-        <p>Use the right arrow to play one movement and hold its shape. Choose Play for the entire sequence. At the painting and the quarter turn, drag the viewing control to change position.</p>
+        <p>Use the right arrow to play one movement and hold its shape. Choose Play for the entire sequence. On Step 17, drag Tilt to change your viewing angle. Follow the gold drop down and back up.</p>
         <dl>
           <dt>← &nbsp; →</dt><dd>Previous or next step</dd>
           <dt>Space</dt><dd>Play or pause</dd>
@@ -118,6 +115,7 @@
   <noscript>Enable JavaScript to play this animation.</noscript>
   <script src="thread.js"></script>
   <script src="score.js"></script>
+  <script src="space.js"></script>
   <script src="fountain.js"></script>
   <script src="player.js"></script>
 </body>
