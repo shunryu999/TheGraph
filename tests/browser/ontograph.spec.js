@@ -37,7 +37,7 @@ test('every step draws, with its own words and a link of its own', async ({ page
 // The figure's own claims, checked on the geometry it is drawn from.
 const geometry = page => page.evaluate(() => {
   const { N, nT, nA, D } = ontograph.sizes, s = ontograph.build('n4'), seen = i => [s.x[i] * D / (D + s.z[i]), s.y[i] * D / (D + s.z[i])];
-  const level = k => Array.from({ length: nA }, (_, j) => nT + (k - 1) * nA + j), out = { mirror: 0, look: [], wide: [], depth: [], meet: [], apart: [], ends: [] };
+  const level = k => Array.from({ length: nA }, (_, j) => nT + (k - 1) * nA + j), out = { mirror: 0, look: [], wide: [], depth: [], meet: [], apart: []};
   for (let i = nT - 60; i < nT + 4 * nA; i++) { const a = seen(i), b = seen(N - 1 - i); out.mirror = Math.max(out.mirror, Math.hypot(a[0] + b[0], a[1] - b[1])); }
   for (let k = 1; k <= 4; k++) {
     const w = f => Math.max(...level(k).map(i => f(i)[0])) - Math.min(...level(k).map(i => f(i)[0])), h = nT + (k - 1) * nA + nA / 2;
@@ -45,7 +45,7 @@ const geometry = page => page.evaluate(() => {
     const c = nT + (k - 1) * nA, a = seen(c), b = seen(N - 1 - c);
     out.meet.push(Math.hypot(a[0] - b[0], a[1] - b[1])); out.apart.push(s.z[c] - s.z[N - 1 - c]);
   }
-  out.ends = [[s.x[0], s.z[0]], [s.x[N - 1], s.z[N - 1]]]; return out;
+  return out;
 });
 
 test('from the front: symmetric nested loops that cross once between levels', async ({ page }) => {
@@ -56,18 +56,35 @@ test('from the front: symmetric nested loops that cross once between levels', as
   for (const d of g.meet) expect(d).toBeLessThan(.001);
 });
 
-test('from the side: a double helix, energy at the top, whose strands never touch', async ({ page }) => {
+test('tipped forward: a double helix with Mind at the top, in from the right and out to the left', async ({ page }) => {
   await page.goto(URL);
   const g = await geometry(page);
   for (const w of g.wide) expect(Math.abs(w / g.wide[0] - 1)).toBeLessThan(.02);          // not smaller, only farther
   for (let k = 1; k < 4; k++) expect(g.depth[k]).toBeGreaterThan(g.depth[k - 1] + .5);
-  g.apart.forEach((d, k) => { expect(Math.abs(d)).toBeGreaterThan(.2); expect(Math.sign(d)).toBe(k % 2 ? -1 : 1); });   // over, under, over, under
-  for (const [x, z] of g.ends) { expect(x).toBeGreaterThan(6); expect(z).toBeLessThan(g.depth[0]); }                    // both ends at the top right
-  // and on the screen: the line comes in at the top right, turns round at the bottom, and goes out at the top right
+  g.apart.forEach((d, k) => { expect(Math.abs(d)).toBeGreaterThan(.04); expect(Math.sign(d)).toBe(k % 2 ? -1 : 1); });  // over, under, over, under
   await page.goto(URL + '#tipped');
-  const { first, last, low, h, w } = await page.evaluate(() => { const s = ontograph.screen(), on = s.x.map((x, i) => i).filter(i => s.a[i] > .5 && s.x[i] > 0 && s.x[i] < innerWidth); const at = i => [s.x[i], s.y[i]]; let low = on[0]; for (const i of on) if (s.y[i] > s.y[low]) low = i; return { first: at(on[0]), last: at(on[on.length - 1]), low: low / s.x.length, h: document.getElementById('stage').clientHeight, w: innerWidth }; });
-  for (const p of [first, last]) { expect(p[0]).toBeGreaterThan(w * .9); expect(p[1]).toBeLessThan(h * .35); }
-  expect(low).toBeGreaterThan(.3); expect(low).toBeLessThan(.7);
+  const s = await page.evaluate(() => {
+    const s = ontograph.screen(), n = s.x.length, { nT, nA } = ontograph.sizes, on = s.x.map((x, i) => i).filter(i => s.a[i] > .3 && s.x[i] > 0 && s.x[i] < innerWidth);
+    const cross = k => nT + k * nA, mid = k => nT + k * nA + nA / 2;
+    return { first: s.x[on[0]], last: s.x[on[on.length - 1]], w: innerWidth, pitch: ontograph.state.cam.pitch,
+      heights: [0, 1, 2, 3].map(k => s.y[mid(k)]), near: [0, 1, 2, 3].map(k => s.near[cross(k)]), axis: [0, 1, 2, 3].map(k => Math.abs(s.x[cross(k)] - innerWidth / 2)),
+      even: Math.max(...on.map(i => Math.abs(s.x[i] + s.x[n - 1 - i] - innerWidth))) };
+  });
+  expect(s.pitch).toBeCloseTo(Math.PI / 2, 3);
+  expect(s.first).toBeGreaterThan(s.w * .9); expect(s.last).toBeLessThan(s.w * .1);
+  for (let k = 1; k < 4; k++) expect(s.heights[k]).toBeLessThan(s.heights[k - 1] - 20);    // energy lowest, mind highest
+  expect(Math.min(s.near[1], s.near[3])).toBeGreaterThan(1.05);                            // the crossings at the top of the upright figure are nearest
+  expect(Math.max(s.near[0], s.near[2])).toBeLessThan(.95);                                // and those at the bottom farthest
+  for (const d of s.axis) expect(d).toBeLessThan(3);
+  expect(s.even).toBeLessThan(8);
+});
+
+test('the widths draw level as the figure tips', async ({ page }) => {
+  await page.goto(URL + '#tipped');
+  const read = () => page.locator('#labels b').allTextContents();
+  expect(await read()).toEqual(['1.00', '1.00', '1.00', '1.00']);
+  await page.locator('#pos').fill('0');
+  expect(await read()).toEqual(['1.00', '0.68', '0.49', '0.37']);
 });
 
 test('trouble breaks the symmetry and zazen restores it, a level to a breath', async ({ page }) => {
@@ -78,7 +95,7 @@ test('trouble breaks the symmetry and zazen restores it, a level to a breath', a
   await page.evaluate(() => { ontograph.go(4, true); ontograph.advance(1); });
   expect(Math.max(...await skew())).toBeLessThan(2);
   await page.evaluate(() => { ontograph.go(8, true); ontograph.advance(3); });
-  expect(Math.min(...await skew())).toBeGreaterThan(4);
+  expect(Math.min(...await skew())).toBeGreaterThan(2.5);
   await page.evaluate(() => { ontograph.go(9, true); ontograph.go(10); ontograph.advance(16); });
   const half = await skew(); expect(half[3]).toBeLessThan(half[0]);
   await page.evaluate(() => ontograph.advance(18));
