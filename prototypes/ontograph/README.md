@@ -4,6 +4,8 @@ A teaching animation of the Ontograph, the Phylograph's pair. It opens with the 
 
 Open `http://localhost:8000/prototypes/ontograph/` after `python3 -m http.server 8000`. It is one HTML file with no build step and no libraries. It needs WebGL 2, and falls back to a plain line without it.
 
+This is version 3.0. The earlier versions are kept in [`versions/ontograph/`](../../versions/ontograph/).
+
 ## The seventeen steps
 
 | Movement | Steps |
