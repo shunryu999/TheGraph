@@ -25,6 +25,7 @@ This repo holds the buildable parts: prototypes, datasets, specs and the public 
 | 8 | [IAS machine family](data/ias-machine-lineage/): 23 machines, 1946–1960, placed and dated with sources | First version |
 | 9 | [Cultural dimensions](prototypes/dimensional-reduction/): reusable psychomeme → phonomeme → phenomeme map, then 4D → 3D → 2D → 1D, with source-based and constructed examples | First version |
 | 11 | [Stratasphere viewer](prototypes/stratasphere-viewer/): IAS computers, printing, Unix, SARS-CoV-2 and hominin fossil comparisons as nested shells | M5 released; deep-time case study prepared |
+| 24 | [Ontograph](prototypes/ontograph/): involution as a stepwise teaching animation, one line folded into energy, matter, life and mind, then tipped to show that it never overlaps | First version |
 
 The full ranked list is in [`docs/roadmap.md`](docs/roadmap.md). The viewer's milestones and outstanding source/platform checks are in [`docs/stratasphere-viewer-roadmap.md`](docs/stratasphere-viewer-roadmap.md).
 
